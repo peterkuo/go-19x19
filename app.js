@@ -6,12 +6,16 @@
   const Classics = GoClassics;
   const P2P = GoP2P;
 
+  const PREFS_KEY = 'go-19x19.prefs.v1';
+  const PREFS_SCHEMA = 1;
   const LANG_KEY = 'go-19x19.language';
   const LEVEL_KEY = 'go-19x19.level';
   const KOMI_KEY = 'go-19x19.komi';
   const EVAL_STRENGTH_KEY = 'go-19x19.evalStrength';
   const RULE_KEY = 'go-19x19.rule';
   const TOUCH_CONFIRM_KEY = 'go-19x19.touchConfirm';
+  const LEGACY_KEYS = [LANG_KEY, LEVEL_KEY, KOMI_KEY, EVAL_STRENGTH_KEY, RULE_KEY, TOUCH_CONFIRM_KEY];
+  const VALID_EVAL_STRENGTH = new Set(['fast', 'deep', 'ultra']);
 
   // DOM Elements
   const $ = id => document.getElementById(id);
@@ -41,6 +45,9 @@
     pvpConsentText: $('pvpConsentText'),
     pvpAcceptBtn: $('pvpAcceptBtn'),
     pvpDeclineBtn: $('pvpDeclineBtn'),
+    errorEscape: $('errorEscape'),
+    errorResetBtn: $('errorResetBtn'),
+    errorReloadBtn: $('errorReloadBtn'),
     moveLog: $('moveLog'),
     boardWrap: $('boardWrap'),
     boardSvg: $('boardSvg'),
@@ -121,6 +128,7 @@
     shareRoomLinkBtn: $('shareRoomLinkBtn'),
     shareRoomQrBtn: $('shareRoomQrBtn'),
     shareRoomDesc: $('shareRoomDesc'),
+    shareAppBtn: $('shareAppBtn'),
     shareBoardBtn: $('shareBoardBtn'),
     showQrBtn: $('showQrBtn'),
     copyShareUrlBtn: $('copyShareUrlBtn'),
@@ -203,13 +211,110 @@
   let myScoreAgreed = false;
   let peerScoreAgreed = false;
 
-  // Storage helpers
+  // Storage helpers (schemaVersioned JSON envelope + legacy migration + corrupt-JSON fallback)
   function safeGet(k, fb) {
     try { return localStorage.getItem(k) ?? fb; } catch { return fb; }
   }
   function safeSet(k, v) {
     try { localStorage.setItem(k, String(v)); } catch {}
   }
+  function safeRemove(k) {
+    try { localStorage.removeItem(k); } catch {}
+  }
+
+  function defaultPrefs() {
+    return {
+      schemaVersion: PREFS_SCHEMA,
+      lang: 'auto',
+      level: 3,
+      komi: E.DEFAULT_KOMI,
+      evalStrength: 'deep',
+      rule: E.DEFAULT_RULE,
+      touchConfirm: true
+    };
+  }
+
+  function normalizePrefs(raw) {
+    const out = defaultPrefs();
+    if (!raw || typeof raw !== 'object') return out;
+    if (typeof raw.lang === 'string' && raw.lang.trim()) out.lang = raw.lang.trim();
+    const lv = Number(raw.level);
+    if (Number.isInteger(lv) && lv >= 1 && lv <= 6) out.level = lv;
+    const km = Number(raw.komi);
+    if (Number.isFinite(km) && km >= -50 && km <= 50) out.komi = km;
+    if (typeof raw.evalStrength === 'string' && VALID_EVAL_STRENGTH.has(raw.evalStrength)) {
+      out.evalStrength = raw.evalStrength;
+    }
+    if (raw.rule === 'japanese' || raw.rule === 'chinese') out.rule = raw.rule;
+    if (typeof raw.touchConfirm === 'boolean') out.touchConfirm = raw.touchConfirm;
+    return out;
+  }
+
+  function loadPrefs() {
+    const rawJson = safeGet(PREFS_KEY, '');
+    if (rawJson) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (parsed && typeof parsed === 'object' && Number(parsed.schemaVersion) >= 1) {
+          return normalizePrefs(parsed);
+        }
+      } catch {
+        return defaultPrefs();
+      }
+    }
+    // Migrate legacy individual preference keys once
+    const legacy = defaultPrefs();
+    const hasLegacy = LEGACY_KEYS.some(k => safeGet(k, null) !== null);
+    if (hasLegacy) {
+      legacy.lang = safeGet(LANG_KEY, 'auto');
+      legacy.level = Number(safeGet(LEVEL_KEY, '3')) || 3;
+      legacy.rule = safeGet(RULE_KEY, E.DEFAULT_RULE) === 'japanese' ? 'japanese' : 'chinese';
+      legacy.touchConfirm = safeGet(TOUCH_CONFIRM_KEY, '1') !== '0';
+      const km = Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
+      if (Number.isFinite(km)) legacy.komi = km;
+      const es = safeGet(EVAL_STRENGTH_KEY, 'deep');
+      if (VALID_EVAL_STRENGTH.has(es)) legacy.evalStrength = es;
+      const normalized = normalizePrefs(legacy);
+      safeSet(PREFS_KEY, JSON.stringify(normalized));
+      return normalized;
+    }
+    return defaultPrefs();
+  }
+
+  function savePrefs() {
+    const payload = normalizePrefs({
+      schemaVersion: PREFS_SCHEMA,
+      lang: langPref,
+      level: aiLevel,
+      komi: defaultKomi,
+      evalStrength,
+      rule: defaultRule,
+      touchConfirm: touchConfirmOn
+    });
+    safeSet(PREFS_KEY, JSON.stringify(payload));
+  }
+
+  function resetPrefs() {
+    safeRemove(PREFS_KEY);
+    for (const k of LEGACY_KEYS) safeRemove(k);
+  }
+
+  // Global error escape hatch (never leaves a silent blank screen)
+  let errorShown = false;
+  function showErrorEscape() {
+    if (errorShown || !el.errorEscape) return;
+    errorShown = true;
+    el.errorEscape.hidden = false;
+  }
+  window.addEventListener('error', showErrorEscape);
+  window.addEventListener('unhandledrejection', showErrorEscape);
+  el.errorResetBtn?.addEventListener('click', () => {
+    resetPrefs();
+    location.replace(location.href.split('#')[0]);
+  });
+  el.errorReloadBtn?.addEventListener('click', () => {
+    location.replace(location.href);
+  });
 
   // Translation helper
   function t(key, vars) {
@@ -223,12 +328,16 @@
     return s;
   }
 
-  // Toast near trigger element (top-layer popover="manual")
+  // Toast near trigger element (top-layer popover="manual", ~1.8s auto-fade, zero layout shift)
   let toastTimer = null;
+  let toastHideTimer = null;
   function showToast(text, anchorEl) {
     const box = el.appToast;
     if (!box) return;
     box.textContent = text;
+    if (toastTimer) clearTimeout(toastTimer);
+    if (toastHideTimer) clearTimeout(toastHideTimer);
+    box.classList.remove('is-visible');
     try {
       if (box.matches(':popover-open')) box.hidePopover();
       box.showPopover();
@@ -249,10 +358,13 @@
     box.style.position = 'fixed';
     box.style.left = Math.round(left) + 'px';
     box.style.top = Math.round(top) + 'px';
-    if (toastTimer) clearTimeout(toastTimer);
+    requestAnimationFrame(() => box.classList.add('is-visible'));
     toastTimer = setTimeout(() => {
-      try { box.hidePopover(); } catch { box.style.display = 'none'; }
-    }, 2400);
+      box.classList.remove('is-visible');
+      toastHideTimer = setTimeout(() => {
+        try { box.hidePopover(); } catch { box.style.display = 'none'; }
+      }, 250);
+    }, 1550);
   }
 
   function copyText(text, anchorEl) {
@@ -308,11 +420,28 @@
     }
   }
 
+  function buildCleanAppUrl() {
+    if (location.protocol === 'file:' || !/^https?:$/.test(location.protocol)) {
+      return 'https://peterkuo.github.io/go-19x19/';
+    }
+    return location.origin + location.pathname;
+  }
+
+  function shareAppLink(anchorEl) {
+    const cleanUrl = buildCleanAppUrl();
+    const payload = { title: t('appTitle'), text: t('shareText'), url: cleanUrl };
+    if (typeof navigator.share === 'function') {
+      navigator.share(payload).catch(err => {
+        if (err && err.name === 'AbortError') return;
+        copyText(cleanUrl, anchorEl);
+      });
+      return;
+    }
+    copyText(cleanUrl, anchorEl);
+  }
+
   function buildShareUrl() {
-    const base = location.protocol === 'file:'
-      ? 'https://peterkuo.github.io/go-19x19/'
-      : (location.origin + location.pathname);
-    const u = new URL(base);
+    const u = new URL(buildCleanAppUrl());
     if (mode === 'online' && pvpRoomCode) {
       u.searchParams.set('room', pvpRoomCode);
       return u.toString();
@@ -320,10 +449,11 @@
     let hasInit = false;
     for (let i = 0; i < E.CELLS; i++) if (state.initialBoard[i] !== E.EMPTY) { hasInit = true; break; }
     if (hasInit || state.initialTurn !== E.BLACK) {
-      const initSt = E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi });
+      const initSt = E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi, ruleset: state.ruleset });
       u.searchParams.set('pos', E.encodePosition(initSt));
-    } else if (state.komi !== E.DEFAULT_KOMI) {
-      u.searchParams.set('k', String(state.komi));
+    } else {
+      if (state.ruleset === 'japanese') u.searchParams.set('r', 'jp');
+      if (state.komi !== E.DEFAULT_KOMI) u.searchParams.set('k', String(state.komi));
     }
     if (state.history.length > 0) {
       u.searchParams.set('m', state.history.map(m => E.formatCoord(m.idx)).join('.'));
@@ -349,7 +479,7 @@
     return evalStrength === 'ultra' ? 950 : evalStrength === 'deep' ? 450 : 200;
   }
 
-  // Core AI & Evaluation hooks (kept clean for go-9x9-master sync-ui.mjs patching)
+  // Core AI & Evaluation hooks (kept clean for go-19x19-master sync-ui.mjs patching)
   function refreshEval() {
     evalResults = [];
     if (evalOn && state.status === 'playing' && !aiThinking && canUseEval()) {
@@ -395,7 +525,7 @@
     }, 50);
   }
 
-  // SVG Board Rendering (9x9 Go board with coordinates, star points, stones, last move, Ko, territory, eval badges)
+  // SVG Board Rendering (19x19 Go board with coordinates, star points, stones, last move, Ko, territory, eval badges)
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const VIEW = 600;
   const PAD = 30;
@@ -1052,7 +1182,7 @@
     if (mode !== 'online' || !pvpSession || pvpSession.role !== 'host') return;
     pvpSession.sendToSpectators({
       type: 'sync',
-      pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi })),
+      pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi, ruleset: state.ruleset })),
       moves: state.history.map(m => ({ idx: m.idx, pass: m.pass })),
       status: state.status,
       dead: Array.from(state.deadStones),
@@ -1109,7 +1239,7 @@
       onSpectatorJoin(sendFn) {
         sendFn({
           type: 'spectate_init',
-          pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi })),
+          pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi, ruleset: state.ruleset })),
           moves: state.history.map(m => ({ idx: m.idx, pass: m.pass })),
           status: state.status,
           dead: Array.from(state.deadStones)
@@ -1124,7 +1254,7 @@
           renderAll();
         } else if (msg.type === 'spectate_init' || msg.type === 'sync') {
           mode = 'spectate';
-          const base = E.decodePosition(msg.pos) || E.createState({ komi: defaultKomi });
+          const base = E.decodePosition(msg.pos) || E.createState({ ruleset: defaultRule, komi: defaultKomi });
           if (Array.isArray(msg.moves)) {
             for (const mv of msg.moves) E.applyMoveIdx(base, mv.pass ? E.PASS : mv.idx);
           }
@@ -1210,7 +1340,7 @@
     renderAll();
   }
 
-  // Export crisp PNG board
+  // Export crisp PNG board (prefers system Share Sheet with image when available, falls back to download)
   function exportBoardPng(anchorEl) {
     const canvas = document.createElement('canvas');
     canvas.width = 920;
@@ -1227,18 +1357,37 @@
       URL.revokeObjectURL(url);
       canvas.toBlob(blob => {
         if (!blob) return;
-        const pngUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.setAttribute('href', pngUrl);
-        a.setAttribute('download', 'go-19x19-board.png');
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
-        showToast(t('downloaded'), anchorEl);
+        const shareUrl = buildShareUrl();
+        if (typeof navigator.share === 'function' && typeof File === 'function') {
+          const file = new File([blob], 'go-19x19-board.png', { type: 'image/png' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            navigator.share({ title: t('appTitle'), url: shareUrl, files: [file] }).catch(err => {
+              if (err && err.name === 'AbortError') return;
+              savePngBlob(blob, anchorEl);
+            });
+            return;
+          }
+        }
+        savePngBlob(blob, anchorEl);
       }, 'image/png');
     };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast(t('copyFailed'), anchorEl);
+    };
     img.setAttribute('src', url);
+  }
+
+  function savePngBlob(blob, anchorEl) {
+    const pngUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', pngUrl);
+    a.setAttribute('download', 'go-19x19-board.png');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+    showToast(t('downloaded'), anchorEl);
   }
 
   // Language application
@@ -1280,6 +1429,15 @@
     el.language.value = langPref;
 
     el.studySearch.placeholder = t('studySearchPlaceholder');
+    el.quickShareBtn.setAttribute('aria-label', t('share'));
+    el.quickShareBtn.title = t('share');
+    el.help.setAttribute('aria-label', t('help'));
+    el.help.title = t('help');
+    el.touchCancelBtn.setAttribute('aria-label', t('cancel'));
+    el.localAssistSelect.setAttribute('aria-label', t('assistRule'));
+    for (const btn of document.querySelectorAll('.icon-close')) {
+      btn.setAttribute('aria-label', t('close'));
+    }
 
     // R042: Other apps link in Help dialog footer (created via setAttribute to keep offline.html regex clean)
     const footer = el.helpDialog.querySelector('footer');
@@ -1364,7 +1522,7 @@
   });
   el.touchConfirmToggle.addEventListener('change', () => {
     touchConfirmOn = el.touchConfirmToggle.checked;
-    safeSet(TOUCH_CONFIRM_KEY, touchConfirmOn ? '1' : '0');
+    savePrefs();
     if (!touchConfirmOn) clearTouchPending();
   });
   el.territoryBtn.addEventListener('click', () => {
@@ -1374,13 +1532,13 @@
 
   el.levelSelect.addEventListener('change', () => {
     aiLevel = Number(el.levelSelect.value) || 3;
-    safeSet(LEVEL_KEY, aiLevel);
+    savePrefs();
     renderAll();
   });
 
   el.language.addEventListener('change', () => {
     langPref = el.language.value;
-    safeSet(LANG_KEY, langPref);
+    savePrefs();
     applyLanguage();
   });
 
@@ -1457,7 +1615,7 @@
 
   el.evalStrengthSelect.addEventListener('change', () => {
     evalStrength = el.evalStrengthSelect.value;
-    safeSet(EVAL_STRENGTH_KEY, evalStrength);
+    savePrefs();
     if (evalOn) renderAll();
   });
 
@@ -1557,8 +1715,7 @@
     defaultRule = selectedNewRule;
     defaultKomi = selectedNewKomi;
     const handicap = Number(el.optHandicapSelect.value) || 0;
-    safeSet(RULE_KEY, defaultRule);
-    safeSet(KOMI_KEY, defaultKomi);
+    savePrefs();
     humanColor = selectedNewSide;
     if (mode === 'online' || mode === 'spectate' || mode === 'study' || mode === 'setup') mode = 'ai';
     studyReturnSnapshot = null;
@@ -1645,7 +1802,7 @@
     renderAll();
   });
   el.setupStartBtn.addEventListener('click', () => {
-    state = E.createState({ board: state.board, turn: state.turn, komi: state.komi });
+    state = E.createState({ board: state.board, turn: state.turn, komi: state.komi, ruleset: state.ruleset });
     humanColor = state.turn;
     mode = 'ai';
     renderAll();
@@ -1694,7 +1851,7 @@
     stopStudyAutoPlay();
     studyItem = null;
     mode = 'ai';
-    state = E.createState({ komi: defaultKomi });
+    state = E.createState({ ruleset: defaultRule, komi: defaultKomi });
     renderAll();
   });
 
@@ -1721,6 +1878,7 @@
   });
 
   // Share Dialog
+  el.shareAppBtn.addEventListener('click', () => shareAppLink(el.shareAppBtn));
   el.shareBoardBtn.addEventListener('click', () => exportBoardPng(el.shareBoardBtn));
   el.showQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
@@ -1826,26 +1984,45 @@
     pvpSession.send({ type: 'assist_resp', accepted: false, rule: prop });
   });
 
+  // Unified keyboard shortcuts (? opens Help, Esc dismisses touch confirmation/loupe; Ctrl/Cmd+S in download.js)
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'Escape') {
+      if (pendingTouchIdx >= 0 || !el.touchConfirmBar.hidden || !el.boardLoupe.hidden) {
+        clearTouchPending();
+        renderBoard();
+      }
+      return;
+    }
+    if (ev.key === '?') {
+      const tag = ev.target && ev.target.tagName ? ev.target.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ev.target && ev.target.isContentEditable)) return;
+      if (document.querySelector('dialog[open]')) return;
+      ev.preventDefault();
+      el.helpDialog.showModal();
+    }
+  });
+
   // Expose update-safety check for site.js
   window.__go19x19CanUpdate = () => state.history.length === 0 && !pvpSession;
 
-  // Initialize from storage & URL parameters
+  // Initialize from schema-versioned preferences & URL parameters
   if (typeof RELEASE !== 'undefined') el.version.textContent = RELEASE;
-  langPref = safeGet(LANG_KEY, 'auto');
+  const prefs = loadPrefs();
+  langPref = prefs.lang;
   const urlParams = new URLSearchParams(location.search);
   const urlLang = matchLanguage(urlParams.get('lang'));
   if (urlLang) langPref = urlLang;
 
-  aiLevel = Math.max(1, Math.min(6, Number(safeGet(LEVEL_KEY, '3')) || 3));
-  defaultRule = safeGet(RULE_KEY, E.DEFAULT_RULE) === 'japanese' ? 'japanese' : 'chinese';
-  touchConfirmOn = safeGet(TOUCH_CONFIRM_KEY, '1') !== '0';
+  aiLevel = prefs.level;
+  defaultRule = prefs.rule;
+  touchConfirmOn = prefs.touchConfirm;
   el.touchConfirmToggle.checked = touchConfirmOn;
-  defaultKomi = Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
-  if (!Number.isFinite(defaultKomi)) defaultKomi = E.DEFAULT_KOMI;
-  evalStrength = safeGet(EVAL_STRENGTH_KEY, 'deep');
+  defaultKomi = prefs.komi;
+  evalStrength = prefs.evalStrength;
   el.evalStrengthSelect.value = evalStrength;
 
-  state = E.createState({ komi: defaultKomi });
+  state = E.createState({ ruleset: defaultRule, komi: defaultKomi });
 
   // Restore position or room from URL
   const roomParam = P2P.sanitizeRoomCode(urlParams.get('room'));

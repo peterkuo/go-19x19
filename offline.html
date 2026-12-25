@@ -6,6 +6,9 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
   <meta name="description" content="19×19 Go — a calm, offline-ready 19x19 Weiqi/Baduk game with Chinese &amp; Japanese rules, 6-level AI, mobile precision loupe, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="19×19 Go">
+  <meta property="og:description" content="A calm, offline-ready 19×19 Go (Weiqi / Baduk) web app with Chinese &amp; Japanese rules, 6-level AI, mobile precision loupe, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
   <title>19×19 Go</title>
   <meta name="robots" content="noindex">
   <style>
@@ -14,19 +17,35 @@
   --surface: #fbf9f3;
   --surface-2: #ece7da;
   --ink: #2c2a26;
-  --muted: #6e6a61;
+  --muted: #5a564e;
   --accent: #38574a;
   --accent-ink: #f7f5ee;
   --danger: #9f352b;
-  --border: #dad4c5;
+  --line: #dad4c5;
+  --border: var(--line);
   --board-bg: #e1bd7f;
   --board-border: #a98142;
   --board-line: #49381f;
   --top-gap: 12px;
   --radius: 12px;
+  --tap-min: 44px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+:is(button, a, select, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button, a, select, summary {
+  touch-action: manipulation;
+}
+
+button {
+  transition: background-color 140ms ease, border-color 140ms ease, transform 80ms ease;
+}
+button:active:not(:disabled) { transform: scale(0.98); }
 
 html, body {
   margin: 0;
@@ -90,7 +109,7 @@ main {
   white-space: nowrap;
   user-select: text;
 }
-.author-tag { opacity: 0.78; }
+.author-tag { opacity: 1; }
 
 .top-controls {
   display: flex;
@@ -106,31 +125,33 @@ select, button, input, textarea {
 }
 
 .top-controls select {
-  height: 36px;
+  height: var(--tap-min);
   padding: 0 8px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
+  border-radius: 10px;
+  border: 1px solid var(--line);
   background: var(--surface);
   font-size: 0.85rem;
   white-space: nowrap;
   min-width: 0;
+  cursor: pointer;
 }
 
 #levelSelect { min-width: 108px; }
 #language { min-width: 7.4rem; }
 
 .top-controls button {
-  height: 36px;
-  min-width: 36px;
-  padding: 0 9px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
   background: var(--surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  font-weight: 700;
 }
 .top-controls button:hover { background: var(--surface-2); }
 
@@ -192,10 +213,10 @@ select, button, input, textarea {
 }
 
 .mini-pill, .mini-sel {
-  height: 28px;
-  padding: 0 9px;
+  min-height: 36px;
+  padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--accent);
   color: var(--accent-ink);
   font-size: 0.8rem;
@@ -205,6 +226,13 @@ select, button, input, textarea {
 }
 .subtle-pill, .mini-sel {
   background: var(--surface-2);
+  color: var(--ink);
+}
+.subtle-pill:hover, .mini-sel:hover { background: #e3ddd0; }
+
+.error-escape {
+  background: #fdf2f0;
+  border-color: #d9a7a1;
   color: var(--ink);
 }
 
@@ -249,8 +277,8 @@ select, button, input, textarea {
 }
 
 .move-chip {
-  padding: 3px 8px;
-  border-radius: 7px;
+  padding: 4px 9px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: var(--surface-2);
   font-size: 0.8rem;
@@ -259,12 +287,13 @@ select, button, input, textarea {
   cursor: pointer;
   flex-shrink: 0;
 }
+.move-chip:hover:not(.active) { background: #e2dcd0; }
 .move-chip.active {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
 }
-.move-chip.future { opacity: 0.52; }
+.move-chip.future { opacity: 0.62; }
 
 .board-stage {
   display: flex;
@@ -280,7 +309,7 @@ select, button, input, textarea {
   border-radius: 14px;
   background: var(--board-bg);
   border: 2px solid var(--board-border);
-  box-shadow: 0 6px 20px rgba(56, 42, 20, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 24px rgba(56, 42, 20, 0.16);
   overflow: hidden;
   touch-action: manipulation;
   user-select: none;
@@ -438,14 +467,19 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 }
 .dialog-head h2 { margin: 0; font-size: 1.12rem; }
 .icon-close {
-  width: 34px;
-  height: 34px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   border-radius: 50%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface-2);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
+.icon-close:hover { background: #e2dcd0; }
 
 #helpDialog h3 { font-size: 0.96rem; margin: 14px 0 6px; }
 #helpDialog p { margin: 0 0 10px; font-size: 0.9rem; }
@@ -508,16 +542,17 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   gap: 6px;
 }
 .seg-btn {
-  min-height: 36px;
+  min-height: var(--tap-min);
   padding: 4px 10px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
+.seg-btn:hover:not([aria-pressed="true"]) { background: var(--surface-2); }
 
 .export-grid {
   display: grid;
@@ -553,10 +588,10 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 
 .study-search {
   width: 100%;
-  height: 38px;
+  height: var(--tap-min);
   padding: 0 11px;
   border-radius: 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   margin-bottom: 8px;
 }
@@ -591,10 +626,10 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 .pvp-join-row input {
   flex: 1;
   min-width: 0;
-  height: 42px;
+  height: var(--tap-min);
   padding: 0 12px;
   border-radius: 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   font-size: 1.1rem;
   letter-spacing: 0.12em;
@@ -615,7 +650,7 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 .export-pair-btns { display: flex; gap: 8px; }
 .export-pair-btns button {
   flex: 1;
-  min-height: 36px;
+  min-height: var(--tap-min);
   border-radius: 8px;
   border: 1px solid var(--accent);
   background: var(--surface);
@@ -626,7 +661,7 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 
 .app-toast {
   margin: 0;
-  padding: 8px 14px;
+  padding: 9px 15px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: #222825;
@@ -635,6 +670,14 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   max-width: min(320px, calc(100vw - 24px));
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.app-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* Desktop 2-column layout (aligned with xiangqi / gomoku) */
@@ -669,7 +712,7 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   .topbar { gap: 6px; }
   .top-controls { width: 100%; justify-content: flex-end; }
   #levelSelect { flex: 1; min-width: 0; }
-  #language { min-width: 7.4rem; }
+  #language { min-width: 6.8rem; max-width: 132px; }
   .move-slot-go button { padding: 6px 4px; font-size: 0.8rem; gap: 3px; }
 }
 
@@ -721,8 +764,9 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   z-index: 25;
 }
 .touch-confirm-bar button {
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0 14px;
   border-radius: 999px;
   font-size: 0.86rem;
   font-weight: 600;
@@ -744,6 +788,15 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 .other-apps { margin-top: 8px; }
 .other-apps a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .mini-pill[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -800,6 +853,14 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
         <div class="pvp-banner-actions">
           <button id="pvpDeclineBtn" type="button" class="small-btn" data-text="pvpDecline">Decline</button>
           <button id="pvpAcceptBtn" type="button" class="small-btn primary-btn" data-text="pvpAccept">Accept</button>
+        </div>
+      </div>
+
+      <div id="errorEscape" class="pvp-banner error-escape" hidden role="alert">
+        <span id="errorEscapeText" data-text="errNotice">Something unexpected happened. You can reload safely or reset saved preferences.</span>
+        <div class="pvp-banner-actions">
+          <button id="errorResetBtn" type="button" class="small-btn" data-text="errReset">Reset settings</button>
+          <button id="errorReloadBtn" type="button" class="small-btn primary-btn" data-text="errReload">Reload</button>
         </div>
       </div>
     </div>
@@ -1109,6 +1170,10 @@ SOFTWARE.</pre></details>
       <span id="shareRoomDesc" class="export-pair-desc"></span>
     </div>
     <div class="export-grid">
+      <button id="shareAppBtn" type="button" class="export-card export-card-wide">
+        <strong data-text="shareApp">Share 19×19 Go</strong>
+        <span data-text="shareAppDesc">Share a clean app link via system share or copy URL</span>
+      </button>
       <button id="shareBoardBtn" type="button" class="export-card export-card-wide">
         <strong data-text="shareBoard">Share board image + link</strong>
         <span data-text="shareBoardDesc">Export crisp PNG board with position link</span>
@@ -1243,7 +1308,7 @@ SOFTWARE.</pre></details>
 
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -2174,6 +2239,157 @@ const extra19 = {
   }
 };
 for (const [c, ov] of Object.entries(extra19)) {
+  if (messages[c]) Object.assign(messages[c], ov);
+}
+
+// R2 Spec upgrade keys: R053 native share & error escape hatch (18 languages)
+const extraR2 = {
+  en: {
+    shareApp: 'Share 19×19 Go',
+    shareAppDesc: 'Share a clean app link via system share or copy URL',
+    shareText: 'Play 19×19 Go — calm, offline-ready Weiqi/Baduk with Chinese & Japanese rules, 6-level AI, and study library.',
+    errNotice: 'Something unexpected happened. You can reload safely or reset saved preferences.',
+    errReset: 'Reset settings',
+    errReload: 'Reload'
+  },
+  'zh-TW': {
+    shareApp: '分享 19×19 圍棋',
+    shareAppDesc: '呼叫系統分享或複製乾淨正式網址（不含私密對局）',
+    shareText: '19×19 圍棋 — 沉靜、可離線的 19 路圍棋（中國／日本規則、6 級 AI、名局死活題庫與放大準星）。',
+    errNotice: '發生未預期錯誤，可安全重新載入或重設已儲存的偏好設定。',
+    errReset: '重設設定',
+    errReload: '重新載入'
+  },
+  'zh-CN': {
+    shareApp: '分享 19×19 围棋',
+    shareAppDesc: '调用系统分享或复制干净正式网址（不含私密对局）',
+    shareText: '19×19 围棋 — 沉静、可离线的 19 路围棋（中国／日本规则、6 级 AI、名局死活题库与放大准星）。',
+    errNotice: '发生未预期错误，可安全重新加载或重设已保存的偏好设置。',
+    errReset: '重设设置',
+    errReload: '重新加载'
+  },
+  ja: {
+    shareApp: '19×19 囲碁を共有',
+    shareAppDesc: 'システム共有または公開 URL をコピー（対局情報を含めない）',
+    shareText: '19×19 囲碁 — オフライン対応。中国・日本ルール、6段階AI、棋譜・詰碁ライブラリ付き。',
+    errNotice: '予期しないエラーが発生しました。再読み込みまたは設定リセットができます。',
+    errReset: '設定をリセット',
+    errReload: '再読み込み'
+  },
+  ko: {
+    shareApp: '19×19 바둑 공유',
+    shareAppDesc: '시스템 공유 또는 깔끔한 기본 링크 복사 (대국 정보 제외)',
+    shareText: '19×19 바둑 — 오프라인 지원, 중국·일본 규칙, 6단계 AI, 기보·사활 라이브러리.',
+    errNotice: '예기치 않은 오류가 발생했습니다. 안전하게 새로고침하거나 설정을 초기화하세요.',
+    errReset: '설정 초기화',
+    errReload: '새로고침'
+  },
+  es: {
+    shareApp: 'Compartir Go 19×19',
+    shareAppDesc: 'Usa el menú del sistema o copia el enlace limpio de la app',
+    shareText: 'Go 19×19 — Weiqi/Baduk offline con reglas chinas y japonesas, IA de 6 niveles y biblioteca de estudio.',
+    errNotice: 'Ocurrió un error inesperado. Puedes recargar o restablecer las preferencias.',
+    errReset: 'Restablecer ajustes',
+    errReload: 'Recargar'
+  },
+  pt: {
+    shareApp: 'Compartilhar Go 19×19',
+    shareAppDesc: 'Compartilhe pelo sistema ou copie o link limpo do app',
+    shareText: 'Go 19×19 — Weiqi/Baduk offline com regras chinesas e japonesas, IA em 6 níveis e biblioteca de estudo.',
+    errNotice: 'Ocorreu um erro inesperado. Você pode recarregar ou redefinir as preferências.',
+    errReset: 'Redefinir ajustes',
+    errReload: 'Recarregar'
+  },
+  fr: {
+    shareApp: 'Partager Go 19×19',
+    shareAppDesc: 'Partage système ou copie du lien propre de l’application',
+    shareText: 'Go 19×19 — jeu hors ligne avec règles chinoises et japonaises, IA 6 niveaux et bibliothèque d’études.',
+    errNotice: 'Une erreur inattendue est survenue. Rechargez la page ou réinitialisez les préférences.',
+    errReset: 'Réinitialiser',
+    errReload: 'Recharger'
+  },
+  de: {
+    shareApp: 'Go 19×19 teilen',
+    shareAppDesc: 'Per Systemmenü teilen oder sauberen App-Link kopieren',
+    shareText: 'Go 19×19 — offlinefähiges Go mit chinesischen & japanischen Regeln, 6-Stufen-KI und Aufgabenbibliothek.',
+    errNotice: 'Ein unerwarteter Fehler ist aufgetreten. Neu laden oder Einstellungen zurücksetzen.',
+    errReset: 'Zurücksetzen',
+    errReload: 'Neu laden'
+  },
+  it: {
+    shareApp: 'Condividi Go 19×19',
+    shareAppDesc: 'Condividi dal sistema o copia il link pulito dell’app',
+    shareText: 'Go 19×19 — Weiqi/Baduk offline con regole cinesi e giapponesi, IA a 6 livelli e archivio partite.',
+    errNotice: 'Si è verificato un errore imprevisto. Ricarica la pagina o reimposta le preferenze.',
+    errReset: 'Reimposta',
+    errReload: 'Ricarica'
+  },
+  ru: {
+    shareApp: 'Поделиться Го 19×19',
+    shareAppDesc: 'Системное меню или копирование чистой ссылки на приложение',
+    shareText: 'Го 19×19 — офлайн-приложение с китайскими и японскими правилами, ИИ 6 уровней и библиотекой задач.',
+    errNotice: 'Произошла непредвиденная ошибка. Перезагрузите страницу или сбросьте настройки.',
+    errReset: 'Сбросить настройки',
+    errReload: 'Перезагрузить'
+  },
+  tr: {
+    shareApp: '19×19 Go’yu Paylaş',
+    shareAppDesc: 'Sistem paylaşımı veya temiz uygulama bağlantısını kopyala',
+    shareText: '19×19 Go — çevrimdışı çalışan, Çin ve Japon kurallı, 6 seviyeli yapay zekâ ve etüt kitaplıklı Go.',
+    errNotice: 'Beklenmeyen bir hata oluştu. Güvenle yenileyebilir veya ayarları sıfırlayabilirsiniz.',
+    errReset: 'Ayarları sıfırla',
+    errReload: 'Yenile'
+  },
+  ar: {
+    shareApp: 'مشاركة غو 19×19',
+    shareAppDesc: 'المشاركة عبر النظام أو نسخ رابط التطبيق النظيف',
+    shareText: 'غو 19×19 — لعبة تعمل دون اتصال بقواعد صينية ويابانية وذكاء اصطناعي من 6 مستويات ومكتبة مسائل.',
+    errNotice: 'حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.',
+    errReset: 'إعادة ضبط الإعدادات',
+    errReload: 'إعادة التحميل'
+  },
+  hi: {
+    shareApp: '19×19 गो साझा करें',
+    shareAppDesc: 'सिस्टम शेयर से साझा करें या साफ़ ऐप लिंक कॉपी करें',
+    shareText: '19×19 गो — ऑफ़लाइन खेलने योग्य, चीनी व जापानी नियम, 6-स्तरीय AI और अभ्यास लाइब्रेरी।',
+    errNotice: 'अप्रत्याशित त्रुटि हुई। आप सुरक्षित रूप से रीलोड या सेटिंग्स रीसेट कर सकते हैं।',
+    errReset: 'सेटिंग्स रीसेट करें',
+    errReload: 'रीलोड करें'
+  },
+  bn: {
+    shareApp: '19×19 গো শেয়ার করুন',
+    shareAppDesc: 'সিস্টেম শেয়ার ব্যবহার করুন অথবা পরিষ্কার অ্যাপ লিংক কপি করুন',
+    shareText: '19×19 গো — অফলাইনে খেলা যায়, চীনা ও জাপানি নিয়ম, ৬-স্তরের AI এবং স্টাডি লাইব্রেরি।',
+    errNotice: 'অপ্রত্যাশিত ত্রুটি হয়েছে। নিরাপদে রিলোড করুন বা সেটিংস রিসেট করুন।',
+    errReset: 'সেটিংস রিসেট',
+    errReload: 'রিলোড'
+  },
+  id: {
+    shareApp: 'Bagikan Go 19×19',
+    shareAppDesc: 'Bagikan lewat sistem atau salin tautan aplikasi yang bersih',
+    shareText: 'Go 19×19 — Weiqi/Baduk offline dengan aturan Tiongkok & Jepang, AI 6 level, dan pustaka latihan.',
+    errNotice: 'Terjadi kesalahan tak terduga. Muat ulang atau atur ulang preferensi.',
+    errReset: 'Reset setelan',
+    errReload: 'Muat ulang'
+  },
+  vi: {
+    shareApp: 'Chia sẻ Cờ Vây 19×19',
+    shareAppDesc: 'Chia sẻ qua hệ thống hoặc sao chép liên kết ứng dụng sạch',
+    shareText: 'Cờ Vây 19×19 — chơi ngoại tuyến, luật Trung/Nhật, AI 6 cấp độ và kho kỳ phổ/sống chết.',
+    errNotice: 'Đã xảy ra lỗi ngoài ý muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.',
+    errReset: 'Đặt lại cài đặt',
+    errReload: 'Tải lại'
+  },
+  th: {
+    shareApp: 'แชร์โกะ 19×19',
+    shareAppDesc: 'แชร์ผ่านระบบหรือคัดลอกลิงก์แอปแบบสะอาด',
+    shareText: 'โกะ 19×19 — เล่นออฟไลน์ได้ กฎจีนและญี่ปุ่น AI 6 ระดับ และคลังหมากตัวอย่าง/แก้โจทย์',
+    errNotice: 'เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้',
+    errReset: 'รีเซ็ตการตั้งค่า',
+    errReload: 'โหลดใหม่'
+  }
+};
+for (const [c, ov] of Object.entries(extraR2)) {
   if (messages[c]) Object.assign(messages[c], ov);
 }
 
@@ -5817,12 +6033,16 @@ if (typeof module !== 'undefined' && module.exports) {
   const Classics = GoClassics;
   const P2P = GoP2P;
 
+  const PREFS_KEY = 'go-19x19.prefs.v1';
+  const PREFS_SCHEMA = 1;
   const LANG_KEY = 'go-19x19.language';
   const LEVEL_KEY = 'go-19x19.level';
   const KOMI_KEY = 'go-19x19.komi';
   const EVAL_STRENGTH_KEY = 'go-19x19.evalStrength';
   const RULE_KEY = 'go-19x19.rule';
   const TOUCH_CONFIRM_KEY = 'go-19x19.touchConfirm';
+  const LEGACY_KEYS = [LANG_KEY, LEVEL_KEY, KOMI_KEY, EVAL_STRENGTH_KEY, RULE_KEY, TOUCH_CONFIRM_KEY];
+  const VALID_EVAL_STRENGTH = new Set(['fast', 'deep', 'ultra']);
 
   // DOM Elements
   const $ = id => document.getElementById(id);
@@ -5852,6 +6072,9 @@ if (typeof module !== 'undefined' && module.exports) {
     pvpConsentText: $('pvpConsentText'),
     pvpAcceptBtn: $('pvpAcceptBtn'),
     pvpDeclineBtn: $('pvpDeclineBtn'),
+    errorEscape: $('errorEscape'),
+    errorResetBtn: $('errorResetBtn'),
+    errorReloadBtn: $('errorReloadBtn'),
     moveLog: $('moveLog'),
     boardWrap: $('boardWrap'),
     boardSvg: $('boardSvg'),
@@ -5932,6 +6155,7 @@ if (typeof module !== 'undefined' && module.exports) {
     shareRoomLinkBtn: $('shareRoomLinkBtn'),
     shareRoomQrBtn: $('shareRoomQrBtn'),
     shareRoomDesc: $('shareRoomDesc'),
+    shareAppBtn: $('shareAppBtn'),
     shareBoardBtn: $('shareBoardBtn'),
     showQrBtn: $('showQrBtn'),
     copyShareUrlBtn: $('copyShareUrlBtn'),
@@ -6014,13 +6238,110 @@ if (typeof module !== 'undefined' && module.exports) {
   let myScoreAgreed = false;
   let peerScoreAgreed = false;
 
-  // Storage helpers
+  // Storage helpers (schemaVersioned JSON envelope + legacy migration + corrupt-JSON fallback)
   function safeGet(k, fb) {
     try { return localStorage.getItem(k) ?? fb; } catch { return fb; }
   }
   function safeSet(k, v) {
     try { localStorage.setItem(k, String(v)); } catch {}
   }
+  function safeRemove(k) {
+    try { localStorage.removeItem(k); } catch {}
+  }
+
+  function defaultPrefs() {
+    return {
+      schemaVersion: PREFS_SCHEMA,
+      lang: 'auto',
+      level: 3,
+      komi: E.DEFAULT_KOMI,
+      evalStrength: 'deep',
+      rule: E.DEFAULT_RULE,
+      touchConfirm: true
+    };
+  }
+
+  function normalizePrefs(raw) {
+    const out = defaultPrefs();
+    if (!raw || typeof raw !== 'object') return out;
+    if (typeof raw.lang === 'string' && raw.lang.trim()) out.lang = raw.lang.trim();
+    const lv = Number(raw.level);
+    if (Number.isInteger(lv) && lv >= 1 && lv <= 6) out.level = lv;
+    const km = Number(raw.komi);
+    if (Number.isFinite(km) && km >= -50 && km <= 50) out.komi = km;
+    if (typeof raw.evalStrength === 'string' && VALID_EVAL_STRENGTH.has(raw.evalStrength)) {
+      out.evalStrength = raw.evalStrength;
+    }
+    if (raw.rule === 'japanese' || raw.rule === 'chinese') out.rule = raw.rule;
+    if (typeof raw.touchConfirm === 'boolean') out.touchConfirm = raw.touchConfirm;
+    return out;
+  }
+
+  function loadPrefs() {
+    const rawJson = safeGet(PREFS_KEY, '');
+    if (rawJson) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (parsed && typeof parsed === 'object' && Number(parsed.schemaVersion) >= 1) {
+          return normalizePrefs(parsed);
+        }
+      } catch {
+        return defaultPrefs();
+      }
+    }
+    // Migrate legacy individual preference keys once
+    const legacy = defaultPrefs();
+    const hasLegacy = LEGACY_KEYS.some(k => safeGet(k, null) !== null);
+    if (hasLegacy) {
+      legacy.lang = safeGet(LANG_KEY, 'auto');
+      legacy.level = Number(safeGet(LEVEL_KEY, '3')) || 3;
+      legacy.rule = safeGet(RULE_KEY, E.DEFAULT_RULE) === 'japanese' ? 'japanese' : 'chinese';
+      legacy.touchConfirm = safeGet(TOUCH_CONFIRM_KEY, '1') !== '0';
+      const km = Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
+      if (Number.isFinite(km)) legacy.komi = km;
+      const es = safeGet(EVAL_STRENGTH_KEY, 'deep');
+      if (VALID_EVAL_STRENGTH.has(es)) legacy.evalStrength = es;
+      const normalized = normalizePrefs(legacy);
+      safeSet(PREFS_KEY, JSON.stringify(normalized));
+      return normalized;
+    }
+    return defaultPrefs();
+  }
+
+  function savePrefs() {
+    const payload = normalizePrefs({
+      schemaVersion: PREFS_SCHEMA,
+      lang: langPref,
+      level: aiLevel,
+      komi: defaultKomi,
+      evalStrength,
+      rule: defaultRule,
+      touchConfirm: touchConfirmOn
+    });
+    safeSet(PREFS_KEY, JSON.stringify(payload));
+  }
+
+  function resetPrefs() {
+    safeRemove(PREFS_KEY);
+    for (const k of LEGACY_KEYS) safeRemove(k);
+  }
+
+  // Global error escape hatch (never leaves a silent blank screen)
+  let errorShown = false;
+  function showErrorEscape() {
+    if (errorShown || !el.errorEscape) return;
+    errorShown = true;
+    el.errorEscape.hidden = false;
+  }
+  window.addEventListener('error', showErrorEscape);
+  window.addEventListener('unhandledrejection', showErrorEscape);
+  el.errorResetBtn?.addEventListener('click', () => {
+    resetPrefs();
+    location.replace(location.href.split('#')[0]);
+  });
+  el.errorReloadBtn?.addEventListener('click', () => {
+    location.replace(location.href);
+  });
 
   // Translation helper
   function t(key, vars) {
@@ -6034,12 +6355,16 @@ if (typeof module !== 'undefined' && module.exports) {
     return s;
   }
 
-  // Toast near trigger element (top-layer popover="manual")
+  // Toast near trigger element (top-layer popover="manual", ~1.8s auto-fade, zero layout shift)
   let toastTimer = null;
+  let toastHideTimer = null;
   function showToast(text, anchorEl) {
     const box = el.appToast;
     if (!box) return;
     box.textContent = text;
+    if (toastTimer) clearTimeout(toastTimer);
+    if (toastHideTimer) clearTimeout(toastHideTimer);
+    box.classList.remove('is-visible');
     try {
       if (box.matches(':popover-open')) box.hidePopover();
       box.showPopover();
@@ -6060,10 +6385,13 @@ if (typeof module !== 'undefined' && module.exports) {
     box.style.position = 'fixed';
     box.style.left = Math.round(left) + 'px';
     box.style.top = Math.round(top) + 'px';
-    if (toastTimer) clearTimeout(toastTimer);
+    requestAnimationFrame(() => box.classList.add('is-visible'));
     toastTimer = setTimeout(() => {
-      try { box.hidePopover(); } catch { box.style.display = 'none'; }
-    }, 2400);
+      box.classList.remove('is-visible');
+      toastHideTimer = setTimeout(() => {
+        try { box.hidePopover(); } catch { box.style.display = 'none'; }
+      }, 250);
+    }, 1550);
   }
 
   function copyText(text, anchorEl) {
@@ -6119,11 +6447,28 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
+  function buildCleanAppUrl() {
+    if (location.protocol === 'file:' || !/^https?:$/.test(location.protocol)) {
+      return 'https://peterkuo.github.io/go-19x19/';
+    }
+    return location.origin + location.pathname;
+  }
+
+  function shareAppLink(anchorEl) {
+    const cleanUrl = buildCleanAppUrl();
+    const payload = { title: t('appTitle'), text: t('shareText'), url: cleanUrl };
+    if (typeof navigator.share === 'function') {
+      navigator.share(payload).catch(err => {
+        if (err && err.name === 'AbortError') return;
+        copyText(cleanUrl, anchorEl);
+      });
+      return;
+    }
+    copyText(cleanUrl, anchorEl);
+  }
+
   function buildShareUrl() {
-    const base = location.protocol === 'file:'
-      ? 'https://peterkuo.github.io/go-19x19/'
-      : (location.origin + location.pathname);
-    const u = new URL(base);
+    const u = new URL(buildCleanAppUrl());
     if (mode === 'online' && pvpRoomCode) {
       u.searchParams.set('room', pvpRoomCode);
       return u.toString();
@@ -6131,10 +6476,11 @@ if (typeof module !== 'undefined' && module.exports) {
     let hasInit = false;
     for (let i = 0; i < E.CELLS; i++) if (state.initialBoard[i] !== E.EMPTY) { hasInit = true; break; }
     if (hasInit || state.initialTurn !== E.BLACK) {
-      const initSt = E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi });
+      const initSt = E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi, ruleset: state.ruleset });
       u.searchParams.set('pos', E.encodePosition(initSt));
-    } else if (state.komi !== E.DEFAULT_KOMI) {
-      u.searchParams.set('k', String(state.komi));
+    } else {
+      if (state.ruleset === 'japanese') u.searchParams.set('r', 'jp');
+      if (state.komi !== E.DEFAULT_KOMI) u.searchParams.set('k', String(state.komi));
     }
     if (state.history.length > 0) {
       u.searchParams.set('m', state.history.map(m => E.formatCoord(m.idx)).join('.'));
@@ -6160,7 +6506,7 @@ if (typeof module !== 'undefined' && module.exports) {
     return evalStrength === 'ultra' ? 950 : evalStrength === 'deep' ? 450 : 200;
   }
 
-  // Core AI & Evaluation hooks (kept clean for go-9x9-master sync-ui.mjs patching)
+  // Core AI & Evaluation hooks (kept clean for go-19x19-master sync-ui.mjs patching)
   function refreshEval() {
     evalResults = [];
     if (evalOn && state.status === 'playing' && !aiThinking && canUseEval()) {
@@ -6206,7 +6552,7 @@ if (typeof module !== 'undefined' && module.exports) {
     }, 50);
   }
 
-  // SVG Board Rendering (9x9 Go board with coordinates, star points, stones, last move, Ko, territory, eval badges)
+  // SVG Board Rendering (19x19 Go board with coordinates, star points, stones, last move, Ko, territory, eval badges)
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const VIEW = 600;
   const PAD = 30;
@@ -6863,7 +7209,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (mode !== 'online' || !pvpSession || pvpSession.role !== 'host') return;
     pvpSession.sendToSpectators({
       type: 'sync',
-      pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi })),
+      pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi, ruleset: state.ruleset })),
       moves: state.history.map(m => ({ idx: m.idx, pass: m.pass })),
       status: state.status,
       dead: Array.from(state.deadStones),
@@ -6920,7 +7266,7 @@ if (typeof module !== 'undefined' && module.exports) {
       onSpectatorJoin(sendFn) {
         sendFn({
           type: 'spectate_init',
-          pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi })),
+          pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi, ruleset: state.ruleset })),
           moves: state.history.map(m => ({ idx: m.idx, pass: m.pass })),
           status: state.status,
           dead: Array.from(state.deadStones)
@@ -6935,7 +7281,7 @@ if (typeof module !== 'undefined' && module.exports) {
           renderAll();
         } else if (msg.type === 'spectate_init' || msg.type === 'sync') {
           mode = 'spectate';
-          const base = E.decodePosition(msg.pos) || E.createState({ komi: defaultKomi });
+          const base = E.decodePosition(msg.pos) || E.createState({ ruleset: defaultRule, komi: defaultKomi });
           if (Array.isArray(msg.moves)) {
             for (const mv of msg.moves) E.applyMoveIdx(base, mv.pass ? E.PASS : mv.idx);
           }
@@ -7021,7 +7367,7 @@ if (typeof module !== 'undefined' && module.exports) {
     renderAll();
   }
 
-  // Export crisp PNG board
+  // Export crisp PNG board (prefers system Share Sheet with image when available, falls back to download)
   function exportBoardPng(anchorEl) {
     const canvas = document.createElement('canvas');
     canvas.width = 920;
@@ -7038,18 +7384,37 @@ if (typeof module !== 'undefined' && module.exports) {
       URL.revokeObjectURL(url);
       canvas.toBlob(blob => {
         if (!blob) return;
-        const pngUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.setAttribute('href', pngUrl);
-        a.setAttribute('download', 'go-19x19-board.png');
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
-        showToast(t('downloaded'), anchorEl);
+        const shareUrl = buildShareUrl();
+        if (typeof navigator.share === 'function' && typeof File === 'function') {
+          const file = new File([blob], 'go-19x19-board.png', { type: 'image/png' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            navigator.share({ title: t('appTitle'), url: shareUrl, files: [file] }).catch(err => {
+              if (err && err.name === 'AbortError') return;
+              savePngBlob(blob, anchorEl);
+            });
+            return;
+          }
+        }
+        savePngBlob(blob, anchorEl);
       }, 'image/png');
     };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast(t('copyFailed'), anchorEl);
+    };
     img.setAttribute('src', url);
+  }
+
+  function savePngBlob(blob, anchorEl) {
+    const pngUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', pngUrl);
+    a.setAttribute('download', 'go-19x19-board.png');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+    showToast(t('downloaded'), anchorEl);
   }
 
   // Language application
@@ -7091,6 +7456,15 @@ if (typeof module !== 'undefined' && module.exports) {
     el.language.value = langPref;
 
     el.studySearch.placeholder = t('studySearchPlaceholder');
+    el.quickShareBtn.setAttribute('aria-label', t('share'));
+    el.quickShareBtn.title = t('share');
+    el.help.setAttribute('aria-label', t('help'));
+    el.help.title = t('help');
+    el.touchCancelBtn.setAttribute('aria-label', t('cancel'));
+    el.localAssistSelect.setAttribute('aria-label', t('assistRule'));
+    for (const btn of document.querySelectorAll('.icon-close')) {
+      btn.setAttribute('aria-label', t('close'));
+    }
 
     // R042: Other apps link in Help dialog footer (created via setAttribute to keep offline.html regex clean)
     const footer = el.helpDialog.querySelector('footer');
@@ -7175,7 +7549,7 @@ if (typeof module !== 'undefined' && module.exports) {
   });
   el.touchConfirmToggle.addEventListener('change', () => {
     touchConfirmOn = el.touchConfirmToggle.checked;
-    safeSet(TOUCH_CONFIRM_KEY, touchConfirmOn ? '1' : '0');
+    savePrefs();
     if (!touchConfirmOn) clearTouchPending();
   });
   el.territoryBtn.addEventListener('click', () => {
@@ -7185,13 +7559,13 @@ if (typeof module !== 'undefined' && module.exports) {
 
   el.levelSelect.addEventListener('change', () => {
     aiLevel = Number(el.levelSelect.value) || 3;
-    safeSet(LEVEL_KEY, aiLevel);
+    savePrefs();
     renderAll();
   });
 
   el.language.addEventListener('change', () => {
     langPref = el.language.value;
-    safeSet(LANG_KEY, langPref);
+    savePrefs();
     applyLanguage();
   });
 
@@ -7268,7 +7642,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   el.evalStrengthSelect.addEventListener('change', () => {
     evalStrength = el.evalStrengthSelect.value;
-    safeSet(EVAL_STRENGTH_KEY, evalStrength);
+    savePrefs();
     if (evalOn) renderAll();
   });
 
@@ -7368,8 +7742,7 @@ if (typeof module !== 'undefined' && module.exports) {
     defaultRule = selectedNewRule;
     defaultKomi = selectedNewKomi;
     const handicap = Number(el.optHandicapSelect.value) || 0;
-    safeSet(RULE_KEY, defaultRule);
-    safeSet(KOMI_KEY, defaultKomi);
+    savePrefs();
     humanColor = selectedNewSide;
     if (mode === 'online' || mode === 'spectate' || mode === 'study' || mode === 'setup') mode = 'ai';
     studyReturnSnapshot = null;
@@ -7456,7 +7829,7 @@ if (typeof module !== 'undefined' && module.exports) {
     renderAll();
   });
   el.setupStartBtn.addEventListener('click', () => {
-    state = E.createState({ board: state.board, turn: state.turn, komi: state.komi });
+    state = E.createState({ board: state.board, turn: state.turn, komi: state.komi, ruleset: state.ruleset });
     humanColor = state.turn;
     mode = 'ai';
     renderAll();
@@ -7505,7 +7878,7 @@ if (typeof module !== 'undefined' && module.exports) {
     stopStudyAutoPlay();
     studyItem = null;
     mode = 'ai';
-    state = E.createState({ komi: defaultKomi });
+    state = E.createState({ ruleset: defaultRule, komi: defaultKomi });
     renderAll();
   });
 
@@ -7532,6 +7905,7 @@ if (typeof module !== 'undefined' && module.exports) {
   });
 
   // Share Dialog
+  el.shareAppBtn.addEventListener('click', () => shareAppLink(el.shareAppBtn));
   el.shareBoardBtn.addEventListener('click', () => exportBoardPng(el.shareBoardBtn));
   el.showQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
@@ -7637,26 +8011,45 @@ if (typeof module !== 'undefined' && module.exports) {
     pvpSession.send({ type: 'assist_resp', accepted: false, rule: prop });
   });
 
+  // Unified keyboard shortcuts (? opens Help, Esc dismisses touch confirmation/loupe; Ctrl/Cmd+S in download.js)
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'Escape') {
+      if (pendingTouchIdx >= 0 || !el.touchConfirmBar.hidden || !el.boardLoupe.hidden) {
+        clearTouchPending();
+        renderBoard();
+      }
+      return;
+    }
+    if (ev.key === '?') {
+      const tag = ev.target && ev.target.tagName ? ev.target.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ev.target && ev.target.isContentEditable)) return;
+      if (document.querySelector('dialog[open]')) return;
+      ev.preventDefault();
+      el.helpDialog.showModal();
+    }
+  });
+
   // Expose update-safety check for site.js
   window.__go19x19CanUpdate = () => state.history.length === 0 && !pvpSession;
 
-  // Initialize from storage & URL parameters
+  // Initialize from schema-versioned preferences & URL parameters
   if (typeof RELEASE !== 'undefined') el.version.textContent = RELEASE;
-  langPref = safeGet(LANG_KEY, 'auto');
+  const prefs = loadPrefs();
+  langPref = prefs.lang;
   const urlParams = new URLSearchParams(location.search);
   const urlLang = matchLanguage(urlParams.get('lang'));
   if (urlLang) langPref = urlLang;
 
-  aiLevel = Math.max(1, Math.min(6, Number(safeGet(LEVEL_KEY, '3')) || 3));
-  defaultRule = safeGet(RULE_KEY, E.DEFAULT_RULE) === 'japanese' ? 'japanese' : 'chinese';
-  touchConfirmOn = safeGet(TOUCH_CONFIRM_KEY, '1') !== '0';
+  aiLevel = prefs.level;
+  defaultRule = prefs.rule;
+  touchConfirmOn = prefs.touchConfirm;
   el.touchConfirmToggle.checked = touchConfirmOn;
-  defaultKomi = Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
-  if (!Number.isFinite(defaultKomi)) defaultKomi = E.DEFAULT_KOMI;
-  evalStrength = safeGet(EVAL_STRENGTH_KEY, 'deep');
+  defaultKomi = prefs.komi;
+  evalStrength = prefs.evalStrength;
   el.evalStrengthSelect.value = evalStrength;
 
-  state = E.createState({ komi: defaultKomi });
+  state = E.createState({ ruleset: defaultRule, komi: defaultKomi });
 
   // Restore position or room from URL
   const roomParam = P2P.sanitizeRoomCode(urlParams.get('room'));

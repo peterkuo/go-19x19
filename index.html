@@ -6,6 +6,9 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
   <meta name="description" content="19×19 Go — a calm, offline-ready 19x19 Weiqi/Baduk game with Chinese &amp; Japanese rules, 6-level AI, mobile precision loupe, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="19×19 Go">
+  <meta property="og:description" content="A calm, offline-ready 19×19 Go (Weiqi / Baduk) web app with Chinese &amp; Japanese rules, 6-level AI, mobile precision loupe, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
   <title>19×19 Go</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -79,6 +82,14 @@
         <div class="pvp-banner-actions">
           <button id="pvpDeclineBtn" type="button" class="small-btn" data-text="pvpDecline">Decline</button>
           <button id="pvpAcceptBtn" type="button" class="small-btn primary-btn" data-text="pvpAccept">Accept</button>
+        </div>
+      </div>
+
+      <div id="errorEscape" class="pvp-banner error-escape" hidden role="alert">
+        <span id="errorEscapeText" data-text="errNotice">Something unexpected happened. You can reload safely or reset saved preferences.</span>
+        <div class="pvp-banner-actions">
+          <button id="errorResetBtn" type="button" class="small-btn" data-text="errReset">Reset settings</button>
+          <button id="errorReloadBtn" type="button" class="small-btn primary-btn" data-text="errReload">Reload</button>
         </div>
       </div>
     </div>
@@ -388,6 +399,10 @@
       <span id="shareRoomDesc" class="export-pair-desc"></span>
     </div>
     <div class="export-grid">
+      <button id="shareAppBtn" type="button" class="export-card export-card-wide">
+        <strong data-text="shareApp">Share 19×19 Go</strong>
+        <span data-text="shareAppDesc">Share a clean app link via system share or copy URL</span>
+      </button>
       <button id="shareBoardBtn" type="button" class="export-card export-card-wide">
         <strong data-text="shareBoard">Share board image + link</strong>
         <span data-text="shareBoardDesc">Export crisp PNG board with position link</span>

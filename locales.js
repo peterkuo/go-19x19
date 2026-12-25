@@ -929,6 +929,157 @@ for (const [c, ov] of Object.entries(extra19)) {
   if (messages[c]) Object.assign(messages[c], ov);
 }
 
+// R2 Spec upgrade keys: R053 native share & error escape hatch (18 languages)
+const extraR2 = {
+  en: {
+    shareApp: 'Share 19×19 Go',
+    shareAppDesc: 'Share a clean app link via system share or copy URL',
+    shareText: 'Play 19×19 Go — calm, offline-ready Weiqi/Baduk with Chinese & Japanese rules, 6-level AI, and study library.',
+    errNotice: 'Something unexpected happened. You can reload safely or reset saved preferences.',
+    errReset: 'Reset settings',
+    errReload: 'Reload'
+  },
+  'zh-TW': {
+    shareApp: '分享 19×19 圍棋',
+    shareAppDesc: '呼叫系統分享或複製乾淨正式網址（不含私密對局）',
+    shareText: '19×19 圍棋 — 沉靜、可離線的 19 路圍棋（中國／日本規則、6 級 AI、名局死活題庫與放大準星）。',
+    errNotice: '發生未預期錯誤，可安全重新載入或重設已儲存的偏好設定。',
+    errReset: '重設設定',
+    errReload: '重新載入'
+  },
+  'zh-CN': {
+    shareApp: '分享 19×19 围棋',
+    shareAppDesc: '调用系统分享或复制干净正式网址（不含私密对局）',
+    shareText: '19×19 围棋 — 沉静、可离线的 19 路围棋（中国／日本规则、6 级 AI、名局死活题库与放大准星）。',
+    errNotice: '发生未预期错误，可安全重新加载或重设已保存的偏好设置。',
+    errReset: '重设设置',
+    errReload: '重新加载'
+  },
+  ja: {
+    shareApp: '19×19 囲碁を共有',
+    shareAppDesc: 'システム共有または公開 URL をコピー（対局情報を含めない）',
+    shareText: '19×19 囲碁 — オフライン対応。中国・日本ルール、6段階AI、棋譜・詰碁ライブラリ付き。',
+    errNotice: '予期しないエラーが発生しました。再読み込みまたは設定リセットができます。',
+    errReset: '設定をリセット',
+    errReload: '再読み込み'
+  },
+  ko: {
+    shareApp: '19×19 바둑 공유',
+    shareAppDesc: '시스템 공유 또는 깔끔한 기본 링크 복사 (대국 정보 제외)',
+    shareText: '19×19 바둑 — 오프라인 지원, 중국·일본 규칙, 6단계 AI, 기보·사활 라이브러리.',
+    errNotice: '예기치 않은 오류가 발생했습니다. 안전하게 새로고침하거나 설정을 초기화하세요.',
+    errReset: '설정 초기화',
+    errReload: '새로고침'
+  },
+  es: {
+    shareApp: 'Compartir Go 19×19',
+    shareAppDesc: 'Usa el menú del sistema o copia el enlace limpio de la app',
+    shareText: 'Go 19×19 — Weiqi/Baduk offline con reglas chinas y japonesas, IA de 6 niveles y biblioteca de estudio.',
+    errNotice: 'Ocurrió un error inesperado. Puedes recargar o restablecer las preferencias.',
+    errReset: 'Restablecer ajustes',
+    errReload: 'Recargar'
+  },
+  pt: {
+    shareApp: 'Compartilhar Go 19×19',
+    shareAppDesc: 'Compartilhe pelo sistema ou copie o link limpo do app',
+    shareText: 'Go 19×19 — Weiqi/Baduk offline com regras chinesas e japonesas, IA em 6 níveis e biblioteca de estudo.',
+    errNotice: 'Ocorreu um erro inesperado. Você pode recarregar ou redefinir as preferências.',
+    errReset: 'Redefinir ajustes',
+    errReload: 'Recarregar'
+  },
+  fr: {
+    shareApp: 'Partager Go 19×19',
+    shareAppDesc: 'Partage système ou copie du lien propre de l’application',
+    shareText: 'Go 19×19 — jeu hors ligne avec règles chinoises et japonaises, IA 6 niveaux et bibliothèque d’études.',
+    errNotice: 'Une erreur inattendue est survenue. Rechargez la page ou réinitialisez les préférences.',
+    errReset: 'Réinitialiser',
+    errReload: 'Recharger'
+  },
+  de: {
+    shareApp: 'Go 19×19 teilen',
+    shareAppDesc: 'Per Systemmenü teilen oder sauberen App-Link kopieren',
+    shareText: 'Go 19×19 — offlinefähiges Go mit chinesischen & japanischen Regeln, 6-Stufen-KI und Aufgabenbibliothek.',
+    errNotice: 'Ein unerwarteter Fehler ist aufgetreten. Neu laden oder Einstellungen zurücksetzen.',
+    errReset: 'Zurücksetzen',
+    errReload: 'Neu laden'
+  },
+  it: {
+    shareApp: 'Condividi Go 19×19',
+    shareAppDesc: 'Condividi dal sistema o copia il link pulito dell’app',
+    shareText: 'Go 19×19 — Weiqi/Baduk offline con regole cinesi e giapponesi, IA a 6 livelli e archivio partite.',
+    errNotice: 'Si è verificato un errore imprevisto. Ricarica la pagina o reimposta le preferenze.',
+    errReset: 'Reimposta',
+    errReload: 'Ricarica'
+  },
+  ru: {
+    shareApp: 'Поделиться Го 19×19',
+    shareAppDesc: 'Системное меню или копирование чистой ссылки на приложение',
+    shareText: 'Го 19×19 — офлайн-приложение с китайскими и японскими правилами, ИИ 6 уровней и библиотекой задач.',
+    errNotice: 'Произошла непредвиденная ошибка. Перезагрузите страницу или сбросьте настройки.',
+    errReset: 'Сбросить настройки',
+    errReload: 'Перезагрузить'
+  },
+  tr: {
+    shareApp: '19×19 Go’yu Paylaş',
+    shareAppDesc: 'Sistem paylaşımı veya temiz uygulama bağlantısını kopyala',
+    shareText: '19×19 Go — çevrimdışı çalışan, Çin ve Japon kurallı, 6 seviyeli yapay zekâ ve etüt kitaplıklı Go.',
+    errNotice: 'Beklenmeyen bir hata oluştu. Güvenle yenileyebilir veya ayarları sıfırlayabilirsiniz.',
+    errReset: 'Ayarları sıfırla',
+    errReload: 'Yenile'
+  },
+  ar: {
+    shareApp: 'مشاركة غو 19×19',
+    shareAppDesc: 'المشاركة عبر النظام أو نسخ رابط التطبيق النظيف',
+    shareText: 'غو 19×19 — لعبة تعمل دون اتصال بقواعد صينية ويابانية وذكاء اصطناعي من 6 مستويات ومكتبة مسائل.',
+    errNotice: 'حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.',
+    errReset: 'إعادة ضبط الإعدادات',
+    errReload: 'إعادة التحميل'
+  },
+  hi: {
+    shareApp: '19×19 गो साझा करें',
+    shareAppDesc: 'सिस्टम शेयर से साझा करें या साफ़ ऐप लिंक कॉपी करें',
+    shareText: '19×19 गो — ऑफ़लाइन खेलने योग्य, चीनी व जापानी नियम, 6-स्तरीय AI और अभ्यास लाइब्रेरी।',
+    errNotice: 'अप्रत्याशित त्रुटि हुई। आप सुरक्षित रूप से रीलोड या सेटिंग्स रीसेट कर सकते हैं।',
+    errReset: 'सेटिंग्स रीसेट करें',
+    errReload: 'रीलोड करें'
+  },
+  bn: {
+    shareApp: '19×19 গো শেয়ার করুন',
+    shareAppDesc: 'সিস্টেম শেয়ার ব্যবহার করুন অথবা পরিষ্কার অ্যাপ লিংক কপি করুন',
+    shareText: '19×19 গো — অফলাইনে খেলা যায়, চীনা ও জাপানি নিয়ম, ৬-স্তরের AI এবং স্টাডি লাইব্রেরি।',
+    errNotice: 'অপ্রত্যাশিত ত্রুটি হয়েছে। নিরাপদে রিলোড করুন বা সেটিংস রিসেট করুন।',
+    errReset: 'সেটিংস রিসেট',
+    errReload: 'রিলোড'
+  },
+  id: {
+    shareApp: 'Bagikan Go 19×19',
+    shareAppDesc: 'Bagikan lewat sistem atau salin tautan aplikasi yang bersih',
+    shareText: 'Go 19×19 — Weiqi/Baduk offline dengan aturan Tiongkok & Jepang, AI 6 level, dan pustaka latihan.',
+    errNotice: 'Terjadi kesalahan tak terduga. Muat ulang atau atur ulang preferensi.',
+    errReset: 'Reset setelan',
+    errReload: 'Muat ulang'
+  },
+  vi: {
+    shareApp: 'Chia sẻ Cờ Vây 19×19',
+    shareAppDesc: 'Chia sẻ qua hệ thống hoặc sao chép liên kết ứng dụng sạch',
+    shareText: 'Cờ Vây 19×19 — chơi ngoại tuyến, luật Trung/Nhật, AI 6 cấp độ và kho kỳ phổ/sống chết.',
+    errNotice: 'Đã xảy ra lỗi ngoài ý muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.',
+    errReset: 'Đặt lại cài đặt',
+    errReload: 'Tải lại'
+  },
+  th: {
+    shareApp: 'แชร์โกะ 19×19',
+    shareAppDesc: 'แชร์ผ่านระบบหรือคัดลอกลิงก์แอปแบบสะอาด',
+    shareText: 'โกะ 19×19 — เล่นออฟไลน์ได้ กฎจีนและญี่ปุ่น AI 6 ระดับ และคลังหมากตัวอย่าง/แก้โจทย์',
+    errNotice: 'เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้',
+    errReset: 'รีเซ็ตการตั้งค่า',
+    errReload: 'โหลดใหม่'
+  }
+};
+for (const [c, ov] of Object.entries(extraR2)) {
+  if (messages[c]) Object.assign(messages[c], ov);
+}
+
 const languageNames = {
   en: 'English',
   'zh-TW': '繁體中文',
