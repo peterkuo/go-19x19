@@ -620,7 +620,7 @@ const GoAI = (() => {
     const rng = makeRng(stateSeed(state));
     const ranked = search19x19(state, cfg, rng);
 
-    return ranked.slice(0, topK).map(c => ({
+    const mapped = ranked.slice(0, topK).map(c => ({
       idx: c.idx,
       r: c.r,
       c: c.c,
@@ -630,6 +630,55 @@ const GoAI = (() => {
       winRate: adjustWinRateForOpponent(c.winRate, oppLevel),
       scoreDiff: c.scoreDiff
     }));
+    // Guarantee #1 (darkest green) always has the highest displayed winRate
+    mapped.sort((a, b) => b.winRate - a.winRate || b.scoreDiff - a.scoreDiff || a.idx - b.idx);
+    return mapped;
+  }
+
+  // Evaluate any arbitrary legal intersection (for cursor/hover brilliant-move check)
+  function evaluateSingleMove(state, idx, opts) {
+    if (state.status !== 'playing' || idx < 0 || idx >= CELLS) return null;
+    if (E.getIllegalReason(state, idx) !== null) return null;
+    const o = opts || {};
+    const oppLevel = o.opponentLevel || 6;
+    const mover = state.turn;
+    const opp = E.opponent(mover);
+    const simBoard = new Uint8Array(state.board);
+    const stepRes = fastPlay(simBoard, idx, mover, state.koPoint);
+    if (!stepRes.ok) return null;
+    const baseCapDiff = state.captures[BLACK] - state.captures[WHITE];
+    const capAfter = baseCapDiff + (mover === BLACK ? stepRes.capturedCount : -stepRes.capturedCount);
+
+    // 2-ply check against opponent's best reply
+    let stoneCount = 0;
+    for (let i = 0; i < CELLS; i++) if (simBoard[i] !== EMPTY) stoneCount++;
+    const oppList = [];
+    for (let j = 0; j < CELLS; j++) {
+      if (simBoard[j] !== EMPTY || j === stepRes.koPoint) continue;
+      const ot = evaluateTacticalMove(simBoard, j, opp, stepRes.koPoint, stoneCount);
+      if (ot.legal) oppList.push({ idx: j, score: ot.score });
+    }
+    oppList.sort((a, b) => b.score - a.score || a.idx - b.idx);
+    let worstForMe = 1e9;
+    for (let k = 0; k < Math.min(2, oppList.length); k++) {
+      const b2 = new Uint8Array(simBoard);
+      const r2 = fastPlay(b2, oppList[k].idx, opp, stepRes.koPoint);
+      if (!r2.ok) continue;
+      const cap2 = capAfter + (opp === BLACK ? r2.capturedCount : -r2.capturedCount);
+      const sc = evalBoardFor(b2, mover, state.komi, cap2);
+      if (sc < worstForMe) worstForMe = sc;
+    }
+    const evalVal = worstForMe < 1e8 ? worstForMe : evalBoardFor(simBoard, mover, state.komi, capAfter);
+    const rawWinRate = diffToWinRate(evalVal);
+    return {
+      idx,
+      r: Math.floor(idx / SIZE),
+      c: idx % SIZE,
+      pass: false,
+      rawWinRate,
+      winRate: adjustWinRateForOpponent(rawWinRate, oppLevel),
+      scoreDiff: Math.round(evalVal * 10) / 10
+    };
   }
 
   // Live territory/influence estimator for UI heatmap & score judgment
@@ -679,6 +728,7 @@ const GoAI = (() => {
   return {
     chooseMove,
     evaluateMoves,
+    evaluateSingleMove,
     estimateTerritory,
     estimateDeadStones,
     adjustWinRateForOpponent
