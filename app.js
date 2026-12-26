@@ -495,7 +495,7 @@
   function refreshEval() {
     cancelEval();
     evalResults = [];
-    if (evalOn && state.status === 'playing' && !aiThinking && canUseEval()) {
+    if (evalOn && state.status === 'playing' && !aiThinking && canUseEval() && !(mode === 'ai' && state.turn !== humanColor)) {
       const seq = ++evalSeq;
       const snap = E.cloneState(state);
       const budget = evalBudgetMs();

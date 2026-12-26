@@ -1343,7 +1343,7 @@ SOFTWARE.</pre></details>
 
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v004';
+const RELEASE = 'v005';
 </script>
 <script>
 'use strict';
@@ -6669,7 +6669,7 @@ if (typeof module !== 'undefined' && module.exports) {
   function refreshEval() {
     cancelEval();
     evalResults = [];
-    if (evalOn && state.status === 'playing' && !aiThinking && canUseEval()) {
+    if (evalOn && state.status === 'playing' && !aiThinking && canUseEval() && !(mode === 'ai' && state.turn !== humanColor)) {
       const seq = ++evalSeq;
       const snap = E.cloneState(state);
       const budget = evalBudgetMs();
