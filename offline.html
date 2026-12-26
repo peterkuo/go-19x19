@@ -137,7 +137,16 @@ select, button, input, textarea {
 }
 
 #levelSelect { min-width: 108px; }
-#language { min-width: 7.4rem; }
+#helpDialog #language {
+  min-height: var(--tap-min);
+  min-width: 8.5rem;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
 
 .top-controls button {
   height: var(--tap-min);
@@ -213,13 +222,13 @@ select, button, input, textarea {
 }
 
 .mini-pill, .mini-sel {
-  min-height: 36px;
-  padding: 0 11px;
+  min-height: var(--tap-min);
+  padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -314,6 +323,9 @@ select, button, input, textarea {
   touch-action: manipulation;
   user-select: none;
 }
+.board-wrap.touch-lock {
+  touch-action: none;
+}
 
 #boardSvg {
   display: block;
@@ -387,7 +399,8 @@ select, button, input, textarea {
 .setup-hint, .study-note, .muted { font-size: 0.84rem; color: var(--muted); margin: 0; }
 
 .pill-btn, .small-btn {
-  padding: 6px 11px;
+  min-height: var(--tap-min);
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -705,14 +718,23 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
     overflow-y: auto;
     overflow-x: hidden;
   }
-  #language { min-width: 118px; }
+}
+
+@media (max-width: 859px) {
+  .topbar { order: 1; }
+  .status-area { order: 2; }
+  .board-stage { order: 3; }
+  #playBar, #setupBar, #studyBar { order: 4; }
+  .move-log { order: 5; }
 }
 
 @media (max-width: 440px) {
-  .topbar { gap: 6px; }
-  .top-controls { width: 100%; justify-content: flex-end; }
-  #levelSelect { flex: 1; min-width: 0; }
-  #language { min-width: 6.8rem; max-width: 132px; }
+  .topbar { gap: 6px; flex-wrap: nowrap; }
+  .title-group { gap: 5px; }
+  #appTitle { font-size: 1.05rem; }
+  .version-line { display: none; }
+  .top-controls { gap: 5px; flex-shrink: 0; }
+  #levelSelect { min-width: 0; max-width: 112px; padding: 0 6px; font-size: 0.8rem; }
   .move-slot-go button { padding: 6px 4px; font-size: 0.8rem; gap: 3px; }
 }
 
@@ -733,6 +755,12 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.board-loupe.is-below {
+  transform: translate(-50%, 0);
+}
+.board-loupe.is-illegal {
+  border-color: var(--danger);
 }
 .board-loupe svg { width: 100%; height: 100%; display: block; }
 .loupe-coord {
@@ -763,6 +791,10 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
   z-index: 25;
 }
+.touch-confirm-bar.is-top {
+  top: 10px;
+  bottom: auto;
+}
 .touch-confirm-bar button {
   min-height: var(--tap-min);
   min-width: var(--tap-min);
@@ -776,6 +808,9 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   padding: 10px 12px;
   border-radius: 10px;
   margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .toggle-row {
   display: flex;
@@ -809,7 +844,6 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
       </div>
       <div class="top-controls">
         <select id="levelSelect" aria-label="AI Level"></select>
-        <select id="language" aria-label="Language"></select>
         <button id="quickShareBtn" type="button" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l7 7-7 7"/><path d="M21 12H10a7 7 0 0 0-7 7v1"/></svg></button>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
@@ -869,7 +903,7 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 
     <section class="board-stage" aria-label="19x19 Go Board">
       <div id="boardWrap" class="board-wrap">
-        <svg id="boardSvg" viewBox="0 0 600 600" role="application" aria-label="19 by 19 Go board"></svg>
+        <svg id="boardSvg" viewBox="0 0 624 624" role="application" aria-label="19 by 19 Go board"></svg>
         <div id="boardLoupe" class="board-loupe" hidden aria-hidden="true">
           <svg id="loupeSvg" viewBox="0 0 140 140"></svg>
           <span id="loupeCoord" class="loupe-coord" dir="ltr"></span>
@@ -995,6 +1029,10 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
     <p data-text="rulesDesc2"></p>
     <p data-text="evalExplain"></p>
     <div class="prefs-box">
+      <label class="toggle-row" for="language">
+        <span data-text="languageLabel">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
       <label class="toggle-row">
         <span data-text="touchConfirmLabel">Confirm move on touch (19×19)</span>
         <input id="touchConfirmToggle" type="checkbox" checked>
@@ -1102,10 +1140,6 @@ SOFTWARE.</pre></details>
       <button id="ioModeBtn" type="button" class="menu-item">
         <strong data-text="ioTitle">Save / load SGF &amp; notation</strong>
         <span data-text="ioDesc">Export SGF/text or paste SGF, coordinates, board code, or share URL</span>
-      </button>
-      <button id="notationModeBtn" type="button" class="menu-item">
-        <strong data-text="shareTitle">Share &amp; notation</strong>
-        <span data-text="shareDesc">Share board image, QR code, position link, or copy SGF notation</span>
       </button>
       <button id="resignMenuBtn" type="button" class="menu-item danger-menu-item">
         <strong data-text="resignBtn">Resign</strong>
@@ -1308,7 +1342,7 @@ SOFTWARE.</pre></details>
 
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1486,7 +1520,11 @@ const baseEn = {
   installApple: 'In Safari, tap Share → Add to Home Screen with "Open as Web App" enabled.',
   installAndroid: 'In Chrome, tap Menu → Install app / Add to Home Screen.',
   otherApps: 'View more apps by TaiOne ↗',
-  author: 'Made by TaiOne · MIT License'
+  author: 'Made by TaiOne · MIT License',
+  languageLabel: 'Language',
+  setupClearConfirm: 'Tap again to clear',
+  resignConfirm: 'Tap again to resign',
+  evalComputing: 'Analyzing…'
 };
 
 const overrides = {
@@ -1558,7 +1596,7 @@ const overrides = {
     pvpMode: '二人對戰',
     pvpDesc: '線上 P2P 4 碼開房＋QR 掃碼（最多 8 人觀戰）或同機雙人對弈',
     studyMode: '名局打譜／詰棋',
-    studyDesc: '精選 9 路名局、開局定石、死活詰棋與手筋題庫，支援猜著與接手',
+    studyDesc: '精選 19 路名局、開局定石、死活詰棋與手筋題庫，支援猜著與接手',
     endgameMode: '擺殘局／詰棋擺盤',
     endgameDesc: '自由擺設黑白棋子、切換先手與貼目，產生分享連結與 QR Code',
     ioTitle: '存／讀棋譜（SGF）',
@@ -2390,6 +2428,114 @@ const extraR2 = {
   }
 };
 for (const [c, ov] of Object.entries(extraR2)) {
+  if (messages[c]) Object.assign(messages[c], ov);
+}
+
+const extraR3 = {
+  'zh-TW': {
+    languageLabel: '語言',
+    setupClearConfirm: '再按一次清空',
+    resignConfirm: '再按一次確認認輸',
+    evalComputing: '分析中…'
+  },
+  'zh-CN': {
+    languageLabel: '语言',
+    setupClearConfirm: '再按一次清空',
+    resignConfirm: '再按一次确认认输',
+    evalComputing: '分析中…'
+  },
+  ja: {
+    languageLabel: '言語',
+    setupClearConfirm: 'もう一度押して消去',
+    resignConfirm: 'もう一度押して投了',
+    evalComputing: '解析中…'
+  },
+  ko: {
+    languageLabel: '언어',
+    setupClearConfirm: '다시 눌러 비우기',
+    resignConfirm: '다시 눌러 기권',
+    evalComputing: '분석 중…'
+  },
+  es: {
+    languageLabel: 'Idioma',
+    setupClearConfirm: 'Pulsa de nuevo para limpiar',
+    resignConfirm: 'Pulsa de nuevo para rendirte',
+    evalComputing: 'Analizando…'
+  },
+  pt: {
+    languageLabel: 'Idioma',
+    setupClearConfirm: 'Toque novamente para limpar',
+    resignConfirm: 'Toque novamente para desistir',
+    evalComputing: 'Analisando…'
+  },
+  fr: {
+    languageLabel: 'Langue',
+    setupClearConfirm: 'Appuyez encore pour vider',
+    resignConfirm: 'Appuyez encore pour abandonner',
+    evalComputing: 'Analyse…'
+  },
+  de: {
+    languageLabel: 'Sprache',
+    setupClearConfirm: 'Erneut tippen zum Leeren',
+    resignConfirm: 'Erneut tippen zum Aufgeben',
+    evalComputing: 'Analysiere…'
+  },
+  it: {
+    languageLabel: 'Lingua',
+    setupClearConfirm: 'Tocca di nuovo per svuotare',
+    resignConfirm: 'Tocca di nuovo per abbandonare',
+    evalComputing: 'Analisi…'
+  },
+  ru: {
+    languageLabel: 'Язык',
+    setupClearConfirm: 'Нажмите ещё раз для очистки',
+    resignConfirm: 'Нажмите ещё раз, чтобы сдаться',
+    evalComputing: 'Анализ…'
+  },
+  tr: {
+    languageLabel: 'Dil',
+    setupClearConfirm: 'Temizlemek için tekrar dokun',
+    resignConfirm: 'Terk etmek için tekrar dokun',
+    evalComputing: 'Analiz ediliyor…'
+  },
+  ar: {
+    languageLabel: 'اللغة',
+    setupClearConfirm: 'اضغط مرة أخرى للمسح',
+    resignConfirm: 'اضغط مرة أخرى للاستسلام',
+    evalComputing: 'جارٍ التحليل…'
+  },
+  hi: {
+    languageLabel: 'भाषा',
+    setupClearConfirm: 'साफ़ करने के लिए फिर से टैप करें',
+    resignConfirm: 'हार मानने के लिए फिर से टैप करें',
+    evalComputing: 'विश्लेषण जारी…'
+  },
+  bn: {
+    languageLabel: 'ভাষা',
+    setupClearConfirm: 'মুছে ফেলতে আবার ট্যাপ করুন',
+    resignConfirm: 'হার মানতে আবার ট্যাপ করুন',
+    evalComputing: 'বিশ্লেষণ চলছে…'
+  },
+  id: {
+    languageLabel: 'Bahasa',
+    setupClearConfirm: 'Ketuk lagi untuk mengosongkan',
+    resignConfirm: 'Ketuk lagi untuk menyerah',
+    evalComputing: 'Menganalisis…'
+  },
+  vi: {
+    languageLabel: 'Ngôn ngữ',
+    setupClearConfirm: 'Chạm lần nữa để xóa bàn',
+    resignConfirm: 'Chạm lần nữa để nhận thua',
+    evalComputing: 'Đang phân tích…'
+  },
+  th: {
+    languageLabel: 'ภาษา',
+    setupClearConfirm: 'แตะอีกครั้งเพื่อล้างกระดาน',
+    resignConfirm: 'แตะอีกครั้งเพื่อยอมแพ้',
+    evalComputing: 'กำลังวิเคราะห์…'
+  }
+};
+for (const [c, ov] of Object.entries(extraR3)) {
   if (messages[c]) Object.assign(messages[c], ov);
 }
 
@@ -6137,7 +6283,6 @@ if (typeof module !== 'undefined' && module.exports) {
     studyLibraryBtn: $('studyLibraryBtn'),
     endgameBtn: $('endgameBtn'),
     ioModeBtn: $('ioModeBtn'),
-    notationModeBtn: $('notationModeBtn'),
     resignMenuBtn: $('resignMenuBtn'),
     studyDialog: $('studyDialog'),
     studySearch: $('studySearch'),
@@ -6211,12 +6356,19 @@ if (typeof module !== 'undefined' && module.exports) {
   let hoverIdx = -1;
   let evalOn = false;
   let evalResults = [];
+  let evalPending = false;
+  let evalTimer = null;
+  let evalSeq = 0;
   let aiThinking = false;
   let aiTimer = null;
 
   // Setup mode state
   let setupBrush = E.BLACK;
   let setupBackupState = null;
+  let setupClearArmed = false;
+  let setupClearTimer = null;
+  let resignArmed = false;
+  let resignArmTimer = null;
 
   // Study mode state
   let studyItem = null;
@@ -6503,17 +6655,39 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function evalBudgetMs() {
-    return evalStrength === 'ultra' ? 950 : evalStrength === 'deep' ? 450 : 200;
+    return evalStrength === 'ultra' ? 480 : evalStrength === 'deep' ? 260 : 120;
+  }
+
+  function cancelEval() {
+    evalSeq++;
+    if (evalTimer) { clearTimeout(evalTimer); evalTimer = null; }
+    evalPending = false;
   }
 
   // Core AI & Evaluation hooks (kept clean for go-19x19-master sync-ui.mjs patching)
   function refreshEval() {
+    cancelEval();
     evalResults = [];
     if (evalOn && state.status === 'playing' && !aiThinking && canUseEval()) {
-      evalResults = AI.evaluateMoves(state, 5, {
-        timeMs: evalBudgetMs(),
-        opponentLevel: mode === 'ai' ? aiLevel : 6
-      });
+      const seq = ++evalSeq;
+      const snap = E.cloneState(state);
+      const budget = evalBudgetMs();
+      const oppLv = mode === 'ai' ? aiLevel : 6;
+      evalPending = true;
+      evalTimer = setTimeout(() => {
+        evalTimer = null;
+        if (seq !== evalSeq || !evalOn || state.status !== 'playing' || aiThinking || !canUseEval()) {
+          evalPending = false;
+          return;
+        }
+        evalResults = AI.evaluateMoves(snap, 5, {
+          timeMs: budget,
+          opponentLevel: oppLv
+        });
+        evalPending = false;
+        updateStatus();
+        renderBoard();
+      }, 16);
     }
   }
 
@@ -6554,9 +6728,9 @@ if (typeof module !== 'undefined' && module.exports) {
 
   // SVG Board Rendering (19x19 Go board with coordinates, star points, stones, last move, Ko, territory, eval badges)
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const VIEW = 600;
-  const PAD = 30;
-  const STEP = 30; // 30 + 18*30 + 30 = 600
+  const VIEW = 624;
+  const PAD = 42;
+  const STEP = 30; // 42 + 18*30 + 42 = 624
 
   function svgEl(tag, attrs, parent) {
     const node = document.createElementNS(SVG_NS, tag);
@@ -6577,10 +6751,10 @@ if (typeof module !== 'undefined' && module.exports) {
       svgEl('line', { x1: PAD, y1: pos, x2: PAD + 18 * STEP, y2: pos, stroke: '#49381f', 'stroke-width': i === 0 || i === 18 ? 1.8 : 1.0 }, svg);
       svgEl('line', { x1: pos, y1: PAD, x2: pos, y2: PAD + 18 * STEP, stroke: '#49381f', 'stroke-width': i === 0 || i === 18 ? 1.8 : 1.0 }, svg);
 
-      // Coordinates
-      const colTxt = svgEl('text', { x: pos, y: 17, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#5d4726', 'font-weight': 600 }, svg);
+      // Coordinates (clear separation from 1st-line stones)
+      const colTxt = svgEl('text', { x: pos, y: 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#5d4726', 'font-weight': 600 }, svg);
       colTxt.textContent = E.COL_LABELS[i];
-      const rowTxt = svgEl('text', { x: 13, y: pos + 3.5, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#5d4726', 'font-weight': 600 }, svg);
+      const rowTxt = svgEl('text', { x: 16, y: pos + 3.8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5d4726', 'font-weight': 600 }, svg);
       rowTxt.textContent = String(E.SIZE - i);
     }
 
@@ -6756,16 +6930,25 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function clearTouchPending() {
+    touchDragging = false;
     pendingTouchIdx = -1;
     el.touchConfirmBar.hidden = true;
+    el.touchConfirmBar.classList.remove('is-top');
     el.boardLoupe.hidden = true;
+    el.boardLoupe.classList.remove('is-below', 'is-illegal');
   }
 
   function renderLoupe(idx, clientX, clientY) {
     if (idx < 0) { el.boardLoupe.hidden = true; return; }
     const rect = el.boardWrap.getBoundingClientRect();
     const relX = Math.max(66, Math.min(rect.width - 66, clientX - rect.left));
-    const relY = Math.max(134, clientY - rect.top - 22);
+    const flipBelow = (clientY - rect.top) < 155;
+    const relY = flipBelow
+      ? Math.min(rect.height - 130, clientY - rect.top + 32)
+      : Math.max(134, clientY - rect.top - 22);
+    const illegal = state.board[idx] !== E.EMPTY || Boolean(E.getIllegalReason(state, idx));
+    el.boardLoupe.classList.toggle('is-below', flipBelow);
+    el.boardLoupe.classList.toggle('is-illegal', illegal);
     el.boardLoupe.style.left = Math.round(relX) + 'px';
     el.boardLoupe.style.top = Math.round(relY) + 'px';
     el.boardLoupe.hidden = false;
@@ -6811,11 +6994,11 @@ if (typeof module !== 'undefined' && module.exports) {
         }
       }
     }
-    // Target crosshair at center
+    // Target crosshair at center (red ring when occupied or illegal)
     svgEl('circle', {
       cx: mid, cy: mid, r: 12,
-      fill: state.turn === E.BLACK ? 'rgba(25,25,23,0.42)' : 'rgba(252,251,247,0.75)',
-      stroke: '#38574a', 'stroke-width': 2.2
+      fill: illegal ? 'rgba(159,53,43,0.18)' : (state.turn === E.BLACK ? 'rgba(25,25,23,0.42)' : 'rgba(252,251,247,0.75)'),
+      stroke: illegal ? '#9f352b' : '#38574a', 'stroke-width': 2.4
     }, lsvg);
   }
 
@@ -6824,6 +7007,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (idx < 0) return;
 
     if (mode === 'setup') {
+      disarmSetupClear();
       state.board[idx] = setupBrush;
       state.initialBoard[idx] = setupBrush;
       renderBoard();
@@ -6894,6 +7078,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (state.status !== 'playing' || aiThinking) return;
     if (mode === 'ai' && state.turn !== humanColor) return;
     if (mode === 'online' && state.turn !== pvpMyColor) return;
+    clearTouchPending();
 
     const plyBefore = state.history.length;
     const colorBefore = state.turn;
@@ -6935,6 +7120,7 @@ if (typeof module !== 'undefined' && module.exports) {
     el.setupBar.hidden = mode !== 'setup';
     el.studyBar.hidden = mode !== 'study';
     el.moveLog.hidden = mode === 'setup' || mode === 'study';
+    el.boardWrap.classList.toggle('touch-lock', touchConfirmOn && mode !== 'setup' && mode !== 'spectate' && state.status === 'playing');
 
     // Captures + Komi display
     const rTag = state.ruleset === 'japanese' ? 'JP' : 'CN';
@@ -6968,7 +7154,9 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 
     // Eval summary in statusMeta
-    if (evalOn && evalResults.length > 0 && state.status === 'playing') {
+    if (evalPending && evalOn && state.status === 'playing') {
+      el.statusMeta.textContent = t('evalComputing');
+    } else if (evalOn && evalResults.length > 0 && state.status === 'playing') {
       const best = evalResults[0];
       const pct = Math.round(best.winRate * 100);
       const lead = best.scoreDiff >= 0 ? `+${best.scoreDiff}` : String(best.scoreDiff);
@@ -7064,9 +7252,25 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   // Setup Mode (Endgame / Tsumego editor)
+  function disarmSetupClear() {
+    setupClearArmed = false;
+    if (setupClearTimer) { clearTimeout(setupClearTimer); setupClearTimer = null; }
+    el.setupClearBtn.textContent = t('setupClear');
+    el.setupClearBtn.classList.remove('danger-btn');
+  }
+
+  function disarmResign() {
+    resignArmed = false;
+    if (resignArmTimer) { clearTimeout(resignArmTimer); resignArmTimer = null; }
+    const label = el.resignMenuBtn.querySelector('strong');
+    if (label) label.textContent = t('resignBtn');
+  }
+
   function enterSetupMode() {
     cancelAI();
     stopStudyAutoPlay();
+    clearTouchPending();
+    disarmSetupClear();
     setupBackupState = E.cloneState(state);
     mode = 'setup';
     state = E.createState({ board: state.board, turn: state.turn, komi: state.komi, ruleset: state.ruleset });
@@ -7367,11 +7571,13 @@ if (typeof module !== 'undefined' && module.exports) {
     renderAll();
   }
 
-  // Export crisp PNG board (prefers system Share Sheet with image when available, falls back to download)
+  // Export crisp PNG board with warm-paper info strip (prefers system Share Sheet with image, falls back to download)
   function exportBoardPng(anchorEl) {
+    const boardPx = 920;
+    const footerPx = 60;
     const canvas = document.createElement('canvas');
-    canvas.width = 920;
-    canvas.height = 920;
+    canvas.width = boardPx;
+    canvas.height = boardPx + footerPx;
     const ctx = canvas.getContext('2d');
     const xml = new XMLSerializer().serializeToString(el.boardSvg);
     const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
@@ -7379,8 +7585,26 @@ if (typeof module !== 'undefined' && module.exports) {
     const img = new Image();
     img.onload = () => {
       ctx.fillStyle = '#e1bd7f';
-      ctx.fillRect(0, 0, 920, 920);
-      ctx.drawImage(img, 0, 0, 920, 920);
+      ctx.fillRect(0, 0, boardPx, boardPx);
+      ctx.drawImage(img, 0, 0, boardPx, boardPx);
+      // Warm-paper summary strip at bottom
+      ctx.fillStyle = '#f4f1e8';
+      ctx.fillRect(0, boardPx, boardPx, footerPx);
+      ctx.fillStyle = '#dad4c5';
+      ctx.fillRect(0, boardPx, boardPx, 2);
+      const ruleName = state.ruleset === 'japanese' ? t('ruleJapanese') : t('ruleChinese');
+      const leftLabel = `${t('appTitle')} · ${ruleName} · ${t('komiLabel')} ${state.komi}`;
+      const rightLabel = state.status === 'finished'
+        ? el.statusText.textContent
+        : `#${state.history.length} · ● ${state.captures[E.BLACK]}  ○ ${state.captures[E.WHITE]}`;
+      ctx.font = '600 22px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#2c2a26';
+      ctx.textAlign = 'left';
+      ctx.fillText(leftLabel, 24, boardPx + footerPx / 2 + 1);
+      ctx.fillStyle = '#5a564e';
+      ctx.textAlign = 'right';
+      ctx.fillText(rightLabel, boardPx - 24, boardPx + footerPx / 2 + 1);
       URL.revokeObjectURL(url);
       canvas.toBlob(blob => {
         if (!blob) return;
@@ -7517,11 +7741,19 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!touchDragging || ev.pointerType !== 'touch') return;
     touchDragging = false;
     el.boardLoupe.hidden = true;
-    if (pendingTouchIdx >= 0 && state.board[pendingTouchIdx] === E.EMPTY) {
+    if (pendingTouchIdx >= 0 && state.board[pendingTouchIdx] === E.EMPTY && !E.getIllegalReason(state, pendingTouchIdx)) {
+      const pr = Math.floor(pendingTouchIdx / E.SIZE);
+      el.touchConfirmBar.classList.toggle('is-top', pr >= 15);
       el.touchConfirmCoord.textContent = E.formatCoord(pendingTouchIdx);
       el.touchConfirmBar.hidden = false;
       renderBoard();
     } else {
+      clearTouchPending();
+      renderBoard();
+    }
+  });
+  el.boardSvg.addEventListener('pointercancel', () => {
+    if (touchDragging || pendingTouchIdx >= 0) {
       clearTouchPending();
       renderBoard();
     }
@@ -7551,8 +7783,10 @@ if (typeof module !== 'undefined' && module.exports) {
     touchConfirmOn = el.touchConfirmToggle.checked;
     savePrefs();
     if (!touchConfirmOn) clearTouchPending();
+    updateStatus();
   });
   el.territoryBtn.addEventListener('click', () => {
+    clearTouchPending();
     territoryOn = !territoryOn;
     renderAll();
   });
@@ -7599,6 +7833,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   el.redoBtn.addEventListener('click', () => {
     if (mode === 'online' || mode === 'spectate' || aiThinking) return;
+    clearTouchPending();
     E.redo(state);
     if (mode === 'ai' && state.turn !== humanColor && state.redoStack.length > 0) E.redo(state);
     renderAll();
@@ -7606,6 +7841,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   el.swapBtn.addEventListener('click', () => {
     if (mode === 'online' || mode === 'spectate' || aiThinking) return;
+    clearTouchPending();
     if (mode === 'ai') {
       humanColor = E.opponent(humanColor);
       renderAll();
@@ -7636,6 +7872,7 @@ if (typeof module !== 'undefined' && module.exports) {
   });
 
   el.evalBtn.addEventListener('click', () => {
+    clearTouchPending();
     evalOn = !evalOn;
     renderAll();
   });
@@ -7754,9 +7991,11 @@ if (typeof module !== 'undefined' && module.exports) {
 
   // Modes dialog
   el.menuBtn.addEventListener('click', () => {
+    disarmResign();
     el.resignMenuBtn.hidden = state.status !== 'playing' || mode === 'study' || mode === 'setup' || mode === 'spectate';
     el.modesDialog.showModal();
   });
+  el.modesDialog.addEventListener('close', disarmResign);
   el.soloAiBtn.addEventListener('click', () => {
     el.modesDialog.close();
     leavePvpQuietly();
@@ -7784,13 +8023,17 @@ if (typeof module !== 'undefined' && module.exports) {
     el.ioImportInput.value = '';
     el.ioDialog.showModal();
   });
-  el.notationModeBtn.addEventListener('click', () => {
-    el.modesDialog.close();
-    el.quickShareBtn.click();
-  });
   el.resignMenuBtn.addEventListener('click', () => {
-    el.modesDialog.close();
     if (state.status !== 'playing') return;
+    if (!resignArmed) {
+      resignArmed = true;
+      const label = el.resignMenuBtn.querySelector('strong');
+      if (label) label.textContent = t('resignConfirm');
+      resignArmTimer = setTimeout(disarmResign, 3500);
+      return;
+    }
+    disarmResign();
+    el.modesDialog.close();
     const loser = mode === 'ai' ? humanColor : mode === 'online' ? pvpMyColor : state.turn;
     E.resign(state, loser, 'resign');
     if (mode === 'online' && pvpSession) {
@@ -7819,16 +8062,31 @@ if (typeof module !== 'undefined' && module.exports) {
     updateSetupUI();
   });
   el.setupClearBtn.addEventListener('click', () => {
+    let hasStone = false;
+    for (let i = 0; i < E.CELLS; i++) {
+      if (state.board[i] !== E.EMPTY) { hasStone = true; break; }
+    }
+    if (!hasStone) { disarmSetupClear(); return; }
+    if (!setupClearArmed) {
+      setupClearArmed = true;
+      el.setupClearBtn.textContent = t('setupClearConfirm');
+      el.setupClearBtn.classList.add('danger-btn');
+      setupClearTimer = setTimeout(disarmSetupClear, 3500);
+      return;
+    }
+    disarmSetupClear();
     state.board.fill(E.EMPTY);
     state.initialBoard.fill(E.EMPTY);
     renderBoard();
   });
   el.setupCancelBtn.addEventListener('click', () => {
+    disarmSetupClear();
     if (setupBackupState) state = setupBackupState;
     mode = 'ai';
     renderAll();
   });
   el.setupStartBtn.addEventListener('click', () => {
+    disarmSetupClear();
     state = E.createState({ board: state.board, turn: state.turn, komi: state.komi, ruleset: state.ruleset });
     humanColor = state.turn;
     mode = 'ai';

@@ -110,7 +110,6 @@
     studyLibraryBtn: $('studyLibraryBtn'),
     endgameBtn: $('endgameBtn'),
     ioModeBtn: $('ioModeBtn'),
-    notationModeBtn: $('notationModeBtn'),
     resignMenuBtn: $('resignMenuBtn'),
     studyDialog: $('studyDialog'),
     studySearch: $('studySearch'),
@@ -184,12 +183,19 @@
   let hoverIdx = -1;
   let evalOn = false;
   let evalResults = [];
+  let evalPending = false;
+  let evalTimer = null;
+  let evalSeq = 0;
   let aiThinking = false;
   let aiTimer = null;
 
   // Setup mode state
   let setupBrush = E.BLACK;
   let setupBackupState = null;
+  let setupClearArmed = false;
+  let setupClearTimer = null;
+  let resignArmed = false;
+  let resignArmTimer = null;
 
   // Study mode state
   let studyItem = null;
@@ -476,17 +482,39 @@
   }
 
   function evalBudgetMs() {
-    return evalStrength === 'ultra' ? 950 : evalStrength === 'deep' ? 450 : 200;
+    return evalStrength === 'ultra' ? 480 : evalStrength === 'deep' ? 260 : 120;
+  }
+
+  function cancelEval() {
+    evalSeq++;
+    if (evalTimer) { clearTimeout(evalTimer); evalTimer = null; }
+    evalPending = false;
   }
 
   // Core AI & Evaluation hooks (kept clean for go-19x19-master sync-ui.mjs patching)
   function refreshEval() {
+    cancelEval();
     evalResults = [];
     if (evalOn && state.status === 'playing' && !aiThinking && canUseEval()) {
-      evalResults = AI.evaluateMoves(state, 5, {
-        timeMs: evalBudgetMs(),
-        opponentLevel: mode === 'ai' ? aiLevel : 6
-      });
+      const seq = ++evalSeq;
+      const snap = E.cloneState(state);
+      const budget = evalBudgetMs();
+      const oppLv = mode === 'ai' ? aiLevel : 6;
+      evalPending = true;
+      evalTimer = setTimeout(() => {
+        evalTimer = null;
+        if (seq !== evalSeq || !evalOn || state.status !== 'playing' || aiThinking || !canUseEval()) {
+          evalPending = false;
+          return;
+        }
+        evalResults = AI.evaluateMoves(snap, 5, {
+          timeMs: budget,
+          opponentLevel: oppLv
+        });
+        evalPending = false;
+        updateStatus();
+        renderBoard();
+      }, 16);
     }
   }
 
@@ -527,9 +555,9 @@
 
   // SVG Board Rendering (19x19 Go board with coordinates, star points, stones, last move, Ko, territory, eval badges)
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const VIEW = 600;
-  const PAD = 30;
-  const STEP = 30; // 30 + 18*30 + 30 = 600
+  const VIEW = 624;
+  const PAD = 42;
+  const STEP = 30; // 42 + 18*30 + 42 = 624
 
   function svgEl(tag, attrs, parent) {
     const node = document.createElementNS(SVG_NS, tag);
@@ -550,10 +578,10 @@
       svgEl('line', { x1: PAD, y1: pos, x2: PAD + 18 * STEP, y2: pos, stroke: '#49381f', 'stroke-width': i === 0 || i === 18 ? 1.8 : 1.0 }, svg);
       svgEl('line', { x1: pos, y1: PAD, x2: pos, y2: PAD + 18 * STEP, stroke: '#49381f', 'stroke-width': i === 0 || i === 18 ? 1.8 : 1.0 }, svg);
 
-      // Coordinates
-      const colTxt = svgEl('text', { x: pos, y: 17, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#5d4726', 'font-weight': 600 }, svg);
+      // Coordinates (clear separation from 1st-line stones)
+      const colTxt = svgEl('text', { x: pos, y: 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#5d4726', 'font-weight': 600 }, svg);
       colTxt.textContent = E.COL_LABELS[i];
-      const rowTxt = svgEl('text', { x: 13, y: pos + 3.5, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#5d4726', 'font-weight': 600 }, svg);
+      const rowTxt = svgEl('text', { x: 16, y: pos + 3.8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5d4726', 'font-weight': 600 }, svg);
       rowTxt.textContent = String(E.SIZE - i);
     }
 
@@ -729,16 +757,25 @@
   }
 
   function clearTouchPending() {
+    touchDragging = false;
     pendingTouchIdx = -1;
     el.touchConfirmBar.hidden = true;
+    el.touchConfirmBar.classList.remove('is-top');
     el.boardLoupe.hidden = true;
+    el.boardLoupe.classList.remove('is-below', 'is-illegal');
   }
 
   function renderLoupe(idx, clientX, clientY) {
     if (idx < 0) { el.boardLoupe.hidden = true; return; }
     const rect = el.boardWrap.getBoundingClientRect();
     const relX = Math.max(66, Math.min(rect.width - 66, clientX - rect.left));
-    const relY = Math.max(134, clientY - rect.top - 22);
+    const flipBelow = (clientY - rect.top) < 155;
+    const relY = flipBelow
+      ? Math.min(rect.height - 130, clientY - rect.top + 32)
+      : Math.max(134, clientY - rect.top - 22);
+    const illegal = state.board[idx] !== E.EMPTY || Boolean(E.getIllegalReason(state, idx));
+    el.boardLoupe.classList.toggle('is-below', flipBelow);
+    el.boardLoupe.classList.toggle('is-illegal', illegal);
     el.boardLoupe.style.left = Math.round(relX) + 'px';
     el.boardLoupe.style.top = Math.round(relY) + 'px';
     el.boardLoupe.hidden = false;
@@ -784,11 +821,11 @@
         }
       }
     }
-    // Target crosshair at center
+    // Target crosshair at center (red ring when occupied or illegal)
     svgEl('circle', {
       cx: mid, cy: mid, r: 12,
-      fill: state.turn === E.BLACK ? 'rgba(25,25,23,0.42)' : 'rgba(252,251,247,0.75)',
-      stroke: '#38574a', 'stroke-width': 2.2
+      fill: illegal ? 'rgba(159,53,43,0.18)' : (state.turn === E.BLACK ? 'rgba(25,25,23,0.42)' : 'rgba(252,251,247,0.75)'),
+      stroke: illegal ? '#9f352b' : '#38574a', 'stroke-width': 2.4
     }, lsvg);
   }
 
@@ -797,6 +834,7 @@
     if (idx < 0) return;
 
     if (mode === 'setup') {
+      disarmSetupClear();
       state.board[idx] = setupBrush;
       state.initialBoard[idx] = setupBrush;
       renderBoard();
@@ -867,6 +905,7 @@
     if (state.status !== 'playing' || aiThinking) return;
     if (mode === 'ai' && state.turn !== humanColor) return;
     if (mode === 'online' && state.turn !== pvpMyColor) return;
+    clearTouchPending();
 
     const plyBefore = state.history.length;
     const colorBefore = state.turn;
@@ -908,6 +947,7 @@
     el.setupBar.hidden = mode !== 'setup';
     el.studyBar.hidden = mode !== 'study';
     el.moveLog.hidden = mode === 'setup' || mode === 'study';
+    el.boardWrap.classList.toggle('touch-lock', touchConfirmOn && mode !== 'setup' && mode !== 'spectate' && state.status === 'playing');
 
     // Captures + Komi display
     const rTag = state.ruleset === 'japanese' ? 'JP' : 'CN';
@@ -941,7 +981,9 @@
     }
 
     // Eval summary in statusMeta
-    if (evalOn && evalResults.length > 0 && state.status === 'playing') {
+    if (evalPending && evalOn && state.status === 'playing') {
+      el.statusMeta.textContent = t('evalComputing');
+    } else if (evalOn && evalResults.length > 0 && state.status === 'playing') {
       const best = evalResults[0];
       const pct = Math.round(best.winRate * 100);
       const lead = best.scoreDiff >= 0 ? `+${best.scoreDiff}` : String(best.scoreDiff);
@@ -1037,9 +1079,25 @@
   }
 
   // Setup Mode (Endgame / Tsumego editor)
+  function disarmSetupClear() {
+    setupClearArmed = false;
+    if (setupClearTimer) { clearTimeout(setupClearTimer); setupClearTimer = null; }
+    el.setupClearBtn.textContent = t('setupClear');
+    el.setupClearBtn.classList.remove('danger-btn');
+  }
+
+  function disarmResign() {
+    resignArmed = false;
+    if (resignArmTimer) { clearTimeout(resignArmTimer); resignArmTimer = null; }
+    const label = el.resignMenuBtn.querySelector('strong');
+    if (label) label.textContent = t('resignBtn');
+  }
+
   function enterSetupMode() {
     cancelAI();
     stopStudyAutoPlay();
+    clearTouchPending();
+    disarmSetupClear();
     setupBackupState = E.cloneState(state);
     mode = 'setup';
     state = E.createState({ board: state.board, turn: state.turn, komi: state.komi, ruleset: state.ruleset });
@@ -1340,11 +1398,13 @@
     renderAll();
   }
 
-  // Export crisp PNG board (prefers system Share Sheet with image when available, falls back to download)
+  // Export crisp PNG board with warm-paper info strip (prefers system Share Sheet with image, falls back to download)
   function exportBoardPng(anchorEl) {
+    const boardPx = 920;
+    const footerPx = 60;
     const canvas = document.createElement('canvas');
-    canvas.width = 920;
-    canvas.height = 920;
+    canvas.width = boardPx;
+    canvas.height = boardPx + footerPx;
     const ctx = canvas.getContext('2d');
     const xml = new XMLSerializer().serializeToString(el.boardSvg);
     const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
@@ -1352,8 +1412,26 @@
     const img = new Image();
     img.onload = () => {
       ctx.fillStyle = '#e1bd7f';
-      ctx.fillRect(0, 0, 920, 920);
-      ctx.drawImage(img, 0, 0, 920, 920);
+      ctx.fillRect(0, 0, boardPx, boardPx);
+      ctx.drawImage(img, 0, 0, boardPx, boardPx);
+      // Warm-paper summary strip at bottom
+      ctx.fillStyle = '#f4f1e8';
+      ctx.fillRect(0, boardPx, boardPx, footerPx);
+      ctx.fillStyle = '#dad4c5';
+      ctx.fillRect(0, boardPx, boardPx, 2);
+      const ruleName = state.ruleset === 'japanese' ? t('ruleJapanese') : t('ruleChinese');
+      const leftLabel = `${t('appTitle')} · ${ruleName} · ${t('komiLabel')} ${state.komi}`;
+      const rightLabel = state.status === 'finished'
+        ? el.statusText.textContent
+        : `#${state.history.length} · ● ${state.captures[E.BLACK]}  ○ ${state.captures[E.WHITE]}`;
+      ctx.font = '600 22px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#2c2a26';
+      ctx.textAlign = 'left';
+      ctx.fillText(leftLabel, 24, boardPx + footerPx / 2 + 1);
+      ctx.fillStyle = '#5a564e';
+      ctx.textAlign = 'right';
+      ctx.fillText(rightLabel, boardPx - 24, boardPx + footerPx / 2 + 1);
       URL.revokeObjectURL(url);
       canvas.toBlob(blob => {
         if (!blob) return;
@@ -1490,11 +1568,19 @@
     if (!touchDragging || ev.pointerType !== 'touch') return;
     touchDragging = false;
     el.boardLoupe.hidden = true;
-    if (pendingTouchIdx >= 0 && state.board[pendingTouchIdx] === E.EMPTY) {
+    if (pendingTouchIdx >= 0 && state.board[pendingTouchIdx] === E.EMPTY && !E.getIllegalReason(state, pendingTouchIdx)) {
+      const pr = Math.floor(pendingTouchIdx / E.SIZE);
+      el.touchConfirmBar.classList.toggle('is-top', pr >= 15);
       el.touchConfirmCoord.textContent = E.formatCoord(pendingTouchIdx);
       el.touchConfirmBar.hidden = false;
       renderBoard();
     } else {
+      clearTouchPending();
+      renderBoard();
+    }
+  });
+  el.boardSvg.addEventListener('pointercancel', () => {
+    if (touchDragging || pendingTouchIdx >= 0) {
       clearTouchPending();
       renderBoard();
     }
@@ -1524,8 +1610,10 @@
     touchConfirmOn = el.touchConfirmToggle.checked;
     savePrefs();
     if (!touchConfirmOn) clearTouchPending();
+    updateStatus();
   });
   el.territoryBtn.addEventListener('click', () => {
+    clearTouchPending();
     territoryOn = !territoryOn;
     renderAll();
   });
@@ -1572,6 +1660,7 @@
 
   el.redoBtn.addEventListener('click', () => {
     if (mode === 'online' || mode === 'spectate' || aiThinking) return;
+    clearTouchPending();
     E.redo(state);
     if (mode === 'ai' && state.turn !== humanColor && state.redoStack.length > 0) E.redo(state);
     renderAll();
@@ -1579,6 +1668,7 @@
 
   el.swapBtn.addEventListener('click', () => {
     if (mode === 'online' || mode === 'spectate' || aiThinking) return;
+    clearTouchPending();
     if (mode === 'ai') {
       humanColor = E.opponent(humanColor);
       renderAll();
@@ -1609,6 +1699,7 @@
   });
 
   el.evalBtn.addEventListener('click', () => {
+    clearTouchPending();
     evalOn = !evalOn;
     renderAll();
   });
@@ -1727,9 +1818,11 @@
 
   // Modes dialog
   el.menuBtn.addEventListener('click', () => {
+    disarmResign();
     el.resignMenuBtn.hidden = state.status !== 'playing' || mode === 'study' || mode === 'setup' || mode === 'spectate';
     el.modesDialog.showModal();
   });
+  el.modesDialog.addEventListener('close', disarmResign);
   el.soloAiBtn.addEventListener('click', () => {
     el.modesDialog.close();
     leavePvpQuietly();
@@ -1757,13 +1850,17 @@
     el.ioImportInput.value = '';
     el.ioDialog.showModal();
   });
-  el.notationModeBtn.addEventListener('click', () => {
-    el.modesDialog.close();
-    el.quickShareBtn.click();
-  });
   el.resignMenuBtn.addEventListener('click', () => {
-    el.modesDialog.close();
     if (state.status !== 'playing') return;
+    if (!resignArmed) {
+      resignArmed = true;
+      const label = el.resignMenuBtn.querySelector('strong');
+      if (label) label.textContent = t('resignConfirm');
+      resignArmTimer = setTimeout(disarmResign, 3500);
+      return;
+    }
+    disarmResign();
+    el.modesDialog.close();
     const loser = mode === 'ai' ? humanColor : mode === 'online' ? pvpMyColor : state.turn;
     E.resign(state, loser, 'resign');
     if (mode === 'online' && pvpSession) {
@@ -1792,16 +1889,31 @@
     updateSetupUI();
   });
   el.setupClearBtn.addEventListener('click', () => {
+    let hasStone = false;
+    for (let i = 0; i < E.CELLS; i++) {
+      if (state.board[i] !== E.EMPTY) { hasStone = true; break; }
+    }
+    if (!hasStone) { disarmSetupClear(); return; }
+    if (!setupClearArmed) {
+      setupClearArmed = true;
+      el.setupClearBtn.textContent = t('setupClearConfirm');
+      el.setupClearBtn.classList.add('danger-btn');
+      setupClearTimer = setTimeout(disarmSetupClear, 3500);
+      return;
+    }
+    disarmSetupClear();
     state.board.fill(E.EMPTY);
     state.initialBoard.fill(E.EMPTY);
     renderBoard();
   });
   el.setupCancelBtn.addEventListener('click', () => {
+    disarmSetupClear();
     if (setupBackupState) state = setupBackupState;
     mode = 'ai';
     renderAll();
   });
   el.setupStartBtn.addEventListener('click', () => {
+    disarmSetupClear();
     state = E.createState({ board: state.board, turn: state.turn, komi: state.komi, ruleset: state.ruleset });
     humanColor = state.turn;
     mode = 'ai';

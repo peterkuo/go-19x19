@@ -3,7 +3,28 @@
 ## 目標與使用情境
 - 輕量純 JS 19×19 圍棋 Web App（MIT 授權），全裝置支援（手機 `390×844` 與桌機 `1280×800`），內建手機 19 路浮動 5×5 放大準星＋二段確認防誤觸、中國／日本雙規則、0–9 讓子、即時形勢判斷、6 級校準 AI、名局打譜／死活題庫、擺殘局、SGF 存讀譜與線上 P2P 4 碼開房＋最多 8 人觀戰。
 
-## 本輪版本與狀態（2026-12-25 R2 規範升級與打磨）
+## 本輪版本與狀態（2026-12-26 `v003` REVIEW.md Top 3 與關鍵 Bug 修繕）
+- 版本：`v002` → **`v003`**（`offline.html` 已同步重建）。
+- 正式網址：`https://peterkuo.github.io/go-19x19/`
+- 規範基準：對齊 `webapp-kit` 最新規範（含 R098 Top Layer Toast、R099 破壞性操作防誤觸、R100 手機首屏與 44px 熱區）。
+
+## 本次完成項目（`v003`）
+1. **修復 19×19 SVG 邊線棋子壓座標**：將 `renderBoard()` 與 `index.html` 的 `VIEW` 由 `600` 調整為 `624`（`PAD = 42, STEP = 30`），座標移至 `x = 16`、`y = 20`，徹底拉開第 1 路棋子（`r = 13.8`）與左側 `10–19`／頂部 `A–T` 座標字間距。
+2. **修復手機 5×5 放大準星與確認列邊界 Bug**：
+   - 觸控確認啟用時為 `#boardWrap` 加上 `.touch-lock`（`touch-action: none`），補齊 `#boardSvg` `pointercancel` 清理，杜絕邊緣滑動斷觸與幽靈放大鏡。
+   - `renderLoupe` 在手指靠近頂部（`clientY - rect.top < 155`）自動翻轉顯示於手指下方（`.is-below`），且對已佔點／禁著點以 `--danger` 紅框警示（`.is-illegal`）。
+   - 待確認落點於底部第 1–4 路（`r >= 15`）時，`#touchConfirmBar` 自動翻轉至棋盤頂緣（`.is-top`）避免遮擋落點；切換 `Pass / Redo / Swap / Eval / Territory` 與進入擺盤時一併 `clearTouchPending()`。
+3. **首屏 80/20 瘦身、44px 熱區與 R099 防誤觸**：
+   - `#language` 由頂欄收進 `#helpDialog` `.prefs-box`（18 語系補齊 `languageLabel`），手機 `390px` 頂欄維持單行不換行。
+   - `.mini-pill, .mini-sel, .pill-btn, .small-btn` 統一拉高至 `min-height: var(--tap-min)`（`44px`）。
+   - 移除 `#modesDialog` 中與頂欄重複的 `#notationModeBtn`；`#setupClearBtn` 與 `#resignMenuBtn` 皆改為二次點擊確認（3.5s 自動復位，18 語系補齊 `setupClearConfirm` / `resignConfirm`）。
+   - 手機端（`< 860px`）以 CSS `order` 將 `#moveLog` 移至 `#playBar` 之後，讓棋盤與操作列優先對齊單手拇指區。
+4. **改善 `Evaluate` 同步卡頓與分享圖戰報資訊條**：
+   - `refreshEval()` 改為非同步排程（`evalSeq` 防競態、先畫落子再於 `#statusMeta` 顯示 18 語系 `evalComputing` 並回填勝率徽章），調整計算預算為 `120 / 260 / 480ms`。
+   - `exportBoardPng` 升級為 `920×980`，底部新增 `60px` 暖紙資訊條（App 標題、規則、貼目、手數／提子或勝負結果）。
+   - 修正 `README.md` 純 JS AI 定位說明與 `locales.js` `zh-TW` `studyDesc`「9 路」筆誤為「19 路」。
+
+## 前一輪版本紀錄（2026-12-25 `v002` R2 規範升級與打磨）
 - 版本：`v001` → **`v002`**（已將 `v001` commit `eb3b63f` 封存至 `history/v001.html` 並更新 `history/index.json`）。
 - 正式網址：`https://peterkuo.github.io/go-19x19/`
 - 規範基準：對齊 `webapp-kit` `d6540e5`（四層知識庫、防禦性前端、Design Tokens、WCAG AA、R053 分享、GitHub Actions CI）。
@@ -35,12 +56,13 @@
 - 煙霧測試：`node tools/smoke.mjs`（需 Playwright；CI 執行）
 - 預覽：`node tools/preview.mjs 4193`
 
-## 已測項目與結果
-- `node --test tools/verify.mjs`：**11/11 PASS**
+## 已測項目與結果（`v003`）
+- `node tools/prepare-preview.mjs`：`Preview v003`（`version.js` 編版＋`offline.html` 重建完成）
+- `node --test tools/verify.mjs`：**11/11 PASS**（含 18 語系完整度與離線安全檢查）
 - `node tools/audit-go.mjs`：**Gates 1, 2, 3, 5 PASS**（200 games / 13,870 moves / 0 diffs）
 - `node tools/audit-mutation.mjs`：**Gate 4 12/12 KILLED**
-- `node tools/calibrate-levels.mjs 12`：L2vL1 83.3%、L3vL2 66.7%、L4vL3 83.3%、L5vL4 91.7%、L6vL5 100.0%（WARN，沿用 `v001` 未改 AI）；L4–L6 100% 確定性、P95 ≤ 8.1ms。
-- 無頭 Edge CDP 煙霧測試：`1280×800`、`390×844`、`file://offline.html`、`file://history/v001.html` 全過（0 `console.error` / 0 `pageerror` / 0 HTTP ≥ 400 / 0px 溢位 / 主要觸控目標 ≥ 44px / 落子＋AI＋悔棋、R053 分享＋Toast＋QR、`?`/`Esc` 快捷鍵、`schemaVersion`＋日本規則重整還原、損毀 JSON 降級、錯誤逃生橫幅、歷史版本 `v001` 讀取皆 PASS）。
+- `node ../webapp-kit/tools/stability-lint.mjs go-19x19`：**PASS（0 error, 0 warn）**
+- `node ../webapp-kit/tools/stability-smoke.mjs go-19x19`：**PASS（5/5 gates）**
 
 ## 已知限制與下一步
 - `L6 vs L5` 100.0% 超出 `calibrate-levels.mjs` `65%–95%` 區間，CI 中暫以 `continue-on-error: true` 保留報告；待後續決定是否微調 L5/L6。

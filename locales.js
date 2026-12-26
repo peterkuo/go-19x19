@@ -173,7 +173,11 @@ const baseEn = {
   installApple: 'In Safari, tap Share → Add to Home Screen with "Open as Web App" enabled.',
   installAndroid: 'In Chrome, tap Menu → Install app / Add to Home Screen.',
   otherApps: 'View more apps by TaiOne ↗',
-  author: 'Made by TaiOne · MIT License'
+  author: 'Made by TaiOne · MIT License',
+  languageLabel: 'Language',
+  setupClearConfirm: 'Tap again to clear',
+  resignConfirm: 'Tap again to resign',
+  evalComputing: 'Analyzing…'
 };
 
 const overrides = {
@@ -245,7 +249,7 @@ const overrides = {
     pvpMode: '二人對戰',
     pvpDesc: '線上 P2P 4 碼開房＋QR 掃碼（最多 8 人觀戰）或同機雙人對弈',
     studyMode: '名局打譜／詰棋',
-    studyDesc: '精選 9 路名局、開局定石、死活詰棋與手筋題庫，支援猜著與接手',
+    studyDesc: '精選 19 路名局、開局定石、死活詰棋與手筋題庫，支援猜著與接手',
     endgameMode: '擺殘局／詰棋擺盤',
     endgameDesc: '自由擺設黑白棋子、切換先手與貼目，產生分享連結與 QR Code',
     ioTitle: '存／讀棋譜（SGF）',
@@ -1077,6 +1081,114 @@ const extraR2 = {
   }
 };
 for (const [c, ov] of Object.entries(extraR2)) {
+  if (messages[c]) Object.assign(messages[c], ov);
+}
+
+const extraR3 = {
+  'zh-TW': {
+    languageLabel: '語言',
+    setupClearConfirm: '再按一次清空',
+    resignConfirm: '再按一次確認認輸',
+    evalComputing: '分析中…'
+  },
+  'zh-CN': {
+    languageLabel: '语言',
+    setupClearConfirm: '再按一次清空',
+    resignConfirm: '再按一次确认认输',
+    evalComputing: '分析中…'
+  },
+  ja: {
+    languageLabel: '言語',
+    setupClearConfirm: 'もう一度押して消去',
+    resignConfirm: 'もう一度押して投了',
+    evalComputing: '解析中…'
+  },
+  ko: {
+    languageLabel: '언어',
+    setupClearConfirm: '다시 눌러 비우기',
+    resignConfirm: '다시 눌러 기권',
+    evalComputing: '분석 중…'
+  },
+  es: {
+    languageLabel: 'Idioma',
+    setupClearConfirm: 'Pulsa de nuevo para limpiar',
+    resignConfirm: 'Pulsa de nuevo para rendirte',
+    evalComputing: 'Analizando…'
+  },
+  pt: {
+    languageLabel: 'Idioma',
+    setupClearConfirm: 'Toque novamente para limpar',
+    resignConfirm: 'Toque novamente para desistir',
+    evalComputing: 'Analisando…'
+  },
+  fr: {
+    languageLabel: 'Langue',
+    setupClearConfirm: 'Appuyez encore pour vider',
+    resignConfirm: 'Appuyez encore pour abandonner',
+    evalComputing: 'Analyse…'
+  },
+  de: {
+    languageLabel: 'Sprache',
+    setupClearConfirm: 'Erneut tippen zum Leeren',
+    resignConfirm: 'Erneut tippen zum Aufgeben',
+    evalComputing: 'Analysiere…'
+  },
+  it: {
+    languageLabel: 'Lingua',
+    setupClearConfirm: 'Tocca di nuovo per svuotare',
+    resignConfirm: 'Tocca di nuovo per abbandonare',
+    evalComputing: 'Analisi…'
+  },
+  ru: {
+    languageLabel: 'Язык',
+    setupClearConfirm: 'Нажмите ещё раз для очистки',
+    resignConfirm: 'Нажмите ещё раз, чтобы сдаться',
+    evalComputing: 'Анализ…'
+  },
+  tr: {
+    languageLabel: 'Dil',
+    setupClearConfirm: 'Temizlemek için tekrar dokun',
+    resignConfirm: 'Terk etmek için tekrar dokun',
+    evalComputing: 'Analiz ediliyor…'
+  },
+  ar: {
+    languageLabel: 'اللغة',
+    setupClearConfirm: 'اضغط مرة أخرى للمسح',
+    resignConfirm: 'اضغط مرة أخرى للاستسلام',
+    evalComputing: 'جارٍ التحليل…'
+  },
+  hi: {
+    languageLabel: 'भाषा',
+    setupClearConfirm: 'साफ़ करने के लिए फिर से टैप करें',
+    resignConfirm: 'हार मानने के लिए फिर से टैप करें',
+    evalComputing: 'विश्लेषण जारी…'
+  },
+  bn: {
+    languageLabel: 'ভাষা',
+    setupClearConfirm: 'মুছে ফেলতে আবার ট্যাপ করুন',
+    resignConfirm: 'হার মানতে আবার ট্যাপ করুন',
+    evalComputing: 'বিশ্লেষণ চলছে…'
+  },
+  id: {
+    languageLabel: 'Bahasa',
+    setupClearConfirm: 'Ketuk lagi untuk mengosongkan',
+    resignConfirm: 'Ketuk lagi untuk menyerah',
+    evalComputing: 'Menganalisis…'
+  },
+  vi: {
+    languageLabel: 'Ngôn ngữ',
+    setupClearConfirm: 'Chạm lần nữa để xóa bàn',
+    resignConfirm: 'Chạm lần nữa để nhận thua',
+    evalComputing: 'Đang phân tích…'
+  },
+  th: {
+    languageLabel: 'ภาษา',
+    setupClearConfirm: 'แตะอีกครั้งเพื่อล้างกระดาน',
+    resignConfirm: 'แตะอีกครั้งเพื่อยอมแพ้',
+    evalComputing: 'กำลังวิเคราะห์…'
+  }
+};
+for (const [c, ov] of Object.entries(extraR3)) {
   if (messages[c]) Object.assign(messages[c], ov);
 }
 
